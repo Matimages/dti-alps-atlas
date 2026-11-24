@@ -129,11 +129,12 @@ Vóxeles en la grilla JHU-ICBM-FA-1mm (182×218×182; x = 90 − i, y = −126 +
 
 - Sin TOPUP (no hay adquisición con fase inversa en ds001378).
 - Sin registro no lineal (solo afín).
-- El registro afín de DIPY (paso 4) no da exactamente lo mismo en todas las plataformas. Con sub-control01 (2026-11-22):
-  - En una misma máquina, repetirlo da una matriz idéntica.
-  - Con el mismo FA de entrada, Linux x86-64 (MATI-PC) y macOS Apple Silicon (MacBook Neo, A18 Pro) convergen a matrices que
-    ponen los centros de las ROIs a 1.0–1.35 mm de distancia en el sujeto: medio vóxel del DWI de 2×2×3 mm.
-  - eddy en cambio casi no cambia: 0.03 mm y 0.03° en los parámetros de movimiento. Las ROIs se mueven solo 0.1–0.2 mm al
-    registrar el FA de cada plataforma en la misma máquina.
-  - ALPS: Linux 1.833 (L 1.867, R 1.799) y Mac 1.857 (L 1.912, R 1.801), un 1.3 %.
-  - Causa probable, no verificada: diferencias de redondeo de las librerías numéricas que cambian el camino del optimizador.
+- El resultado varía ~±1 % entre corridas y entre computadores. Pruebas con sub-control01 (2026-11-22 a 24):
+  - ALPS: PC fijo Linux 1.833; Mac Apple Silicon 1.857; notebook Linux 1.825 y 1.846 (dos corridas).
+  - eddy no es determinista: corrido dos veces en la misma máquina, con los mismos datos y 12 hilos, difiere hasta 0.027 mm
+    en los parámetros de movimiento y un 0.17 % en la imagen corregida. Entre máquinas Linux la diferencia es del mismo orden.
+  - El registro afín de DIPY sí es determinista en una misma máquina (mismo FA → matriz idéntica), pero amplifica la
+    pequeña diferencia de eddy: con el FA de cada corrida, las ROIs quedan a 0.3–0.5 mm entre el PC fijo y el notebook.
+    Con el mismo FA, en esas dos máquinas Linux el registro coincide (≤ 0.05 mm).
+  - En macOS, además, el registro mismo converge distinto: con el mismo FA, las ROIs quedan a 1.0–1.35 mm de las de Linux
+    (medio vóxel del DWI de 2×2×3 mm). Causa probable, no verificada: redondeo de las librerías numéricas.
