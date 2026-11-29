@@ -14,7 +14,7 @@ import streamlit as st
 RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ))
 
-from alps import atlas, informe, tensor  # noqa: E402
+from alps import atlas, calidad, informe, tensor  # noqa: E402
 from alps.pipeline import _id_desde_ruta, ejecutar  # noqa: E402
 
 RESULTADOS = RAIZ / "resultados_app"
@@ -71,6 +71,31 @@ def _mostrar_paso(paso, carpeta):
     st.markdown("\n".join(f"- [{texto}]({url})" if url else f"- {texto}" for texto, url in paso["fuentes"]))
 
 
+COLORES = {"verde": ":green[●]", "amarillo": ":orange[●]", "rojo": ":red[●]", "sin umbral": ":gray[●]"}
+
+
+def _mostrar_calidad(carpeta):
+    """Semáforo de alps/calidad.py; lo calcula si el sujeto se procesó antes de que existiera el QC."""
+    try:
+        qc = calidad.leer(carpeta) or calidad.evaluar(carpeta)
+    except Exception as e:  # p. ej. faltan archivos de una corrida antigua
+        st.info(f"Sin control de calidad para este sujeto: {e}")
+        return
+    st.markdown("##### Control de calidad")
+    for i, (clave, (etiqueta, unidad, _)) in enumerate(calidad.METRICAS.items()):
+        if i % 3 == 0:
+            columnas = iter(st.columns(3))
+        next(columnas).metric(f"{COLORES[qc['semaforo'][clave]]} {etiqueta}", f"{qc['metricas'][clave]:.2f} {unidad}")
+    st.caption("Verde: dentro de media ± 2 DE de los controles de ds001378 (ses-01); amarillo: entre 2 y 3 DE hacia el "
+               "lado malo; rojo: más de 3 DE; gris: aún sin umbrales. Umbral empírico (SUPUESTO, ver alps/calidad.py).")
+    with st.expander("Figuras y detalle del control de calidad"):
+        for figura in ("qc_registro.png", "qc_movimiento.png"):
+            st.image(str(carpeta / figura))
+        st.dataframe(qc["rois"], hide_index=True, width="stretch")
+        st.markdown("Fuentes: movimiento y outliers, Bastiani et al. 2019 (QUAD, FSL eddy); correlación con el template "
+                    "como bondad del registro, DSI Studio (`--export_r`); eje esperado de V1 en las ROIs, Taoka et al. 2017.")
+
+
 def _mostrar_resultado(carpeta, versiones, pasos, fila=None):
     rutas = _archivos(carpeta)
     st.subheader(f"Resultado · {carpeta.name}")
@@ -81,6 +106,7 @@ def _mostrar_resultado(carpeta, versiones, pasos, fila=None):
             c2.metric("Hemisferio izquierdo", f"{fila['alps_L']:.3f}")
             c3.metric("Hemisferio derecho", f"{fila['alps_R']:.3f}")
     st.image(str(rutas.get("figura_alps", rutas.get("figura"))))
+    _mostrar_calidad(carpeta)
     with st.expander("Detalle técnico: qué hizo cada paso, con qué parámetros y en qué documentación se basa"):
         st.caption("Versiones: " + " · ".join(f"{k} {v}" for k, v in versiones.items()))
         for pestaña, paso in zip(st.tabs([p["titulo"] for p in pasos]), pasos):

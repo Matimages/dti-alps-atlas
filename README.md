@@ -10,16 +10,22 @@ Sistematiza el cálculo del índice DTI-ALPS en MRI clínica de 1.5T. Proyecto d
 1. **Entrada.** Carpeta o `.zip` con DICOM (se convierte con dcm2niix), o un NIfTI con su `.bval` y su `.bvec`. Un NIfTI
    sin `.bval`/`.bvec` se rechaza, porque el NIfTI no guarda los valores b ni las direcciones.
 2. **Eddy + movimiento.** Máscara con FSL `bet2` y corrección con FSL `eddy_cpu` (todos los núcleos).
-3. **FA del sujeto**, solo para guiar el registro.
+3. **FA del sujeto:** un DTI rápido (DIPY) en el espacio del sujeto, solo para obtener el FA que guía el registro.
 4. **Registro afín** del FA al atlas FSL HCP1065 de 1 mm (espacio MNI).
 5. **DWI al atlas.** Los 16 volúmenes pasan a la grilla del atlas y los bvecs se rotan igual.
 6. **Tensor en el atlas** con DSI Studio: Dxx, Dyy y Dzz quedan en los ejes del atlas.
 7. **Índice ALPS** en las 4 ROIs esféricas de Liu et al. 2024: `ALPS = mean(Dxx_proy, Dxx_asoc) / mean(Dyy_proy, Dzz_asoc)`
    por hemisferio, y su promedio.
 
+**Control de calidad** (`alps/calidad.py`, también para sujetos ya procesados: `python -m alps.calidad <carpeta>`):
+movimiento y cortes outlier de eddy, correlación del FA del sujeto con el del atlas tras el registro, y % de vóxeles de
+cada ROI con la fibra en la dirección que supone el índice. La app los muestra con un semáforo cuyos umbrales salen de
+los controles de ds001378 (SUPUESTO, ver `docs/decisiones.md`).
+
 Salidas por sujeto: `alps.csv`, `qc_alps.png` (ROIs sobre el color-FA del sujeto en el atlas), `qc_dti.png`, `qc_eddy.png`,
 `dti.fz.{fa,md,txx,tyy,tzz}.nii.gz` y `rois_atlas.nii.gz` en el atlas, `informe.md` (qué hizo cada paso y en qué fuente se
-basa), y `fsl.log` y `dsi_studio.log` con cada comando ejecutado.
+basa), `calidad.json`, `qc_registro.png` y `qc_movimiento.png` (control de calidad), y `fsl.log` y `dsi_studio.log`
+con cada comando ejecutado.
 
 ## Instalación (macOS o Linux)
 

@@ -13,11 +13,11 @@ from pathlib import Path
 import nibabel as nib
 import numpy as np
 
-from . import entrada, indice, informe, preproceso, registro, rois, salida, tensor
+from . import calidad, entrada, indice, informe, preproceso, registro, rois, salida, tensor
 
 RESTOS = ("dwi*.sz", "dwi_atlas*", "dti.fz*", "eddy*", "b0*", "acqparams.txt", "index.txt", "fa_sujeto*",
           "registro_afin.txt", "rois_atlas.nii.gz", "alps.csv", "qc_*.png", "fsl.log", "dsi_studio.log", "informe.*",
-          "nifti", "dicom_*")
+          "calidad.json", "nifti", "dicom_*")
 
 
 def _id_desde_ruta(ruta):
@@ -85,4 +85,5 @@ def ejecutar(ruta_entrada, carpeta_salida, bval=None, bvec=None, id_sujeto=None,
     archivos["figura"] = tensor.figura_qc(c, c / "qc_dti.png", titulo=id_sujeto)
     archivos["figura_eddy"] = preproceso.figura_eddy(c, c / "qc_eddy.png", nifti)
     archivos["informe"], versiones, pasos = informe.generar(c, nifti, f_bval, template, fila)
+    calidad.evaluar(c, template)  # calidad.json, qc_registro.png y qc_movimiento.png (ver alps/calidad.py)
     return {"archivos": archivos, "fila": fila, "versiones": versiones, "pasos": pasos}

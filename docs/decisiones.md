@@ -19,6 +19,10 @@ Fuentes:
 - **[eddy]** FSL eddy (Andersson & Sotiropoulos, NeuroImage 2016), FSL 6.0.7.23. Guía de uso y FAQ en
   https://fsl.fmrib.ox.ac.uk/fsl/docs/diffusion/eddy/.
 - **[Reunión 2]** Reunión del autor con la prof. Chabert, 2026-11-17.
+- **[QUAD]** Bastiani M, et al. *Automated quality control for within and between studies diffusion MRI data using a
+  non-parametric framework for movement and distortion correction.* NeuroImage 2019;184:801-12.
+  DOI 10.1016/j.neuroimage.2018.09.073.
+- **[Pedido QC]** El autor y la profesora piden controles de calidad que indiquen si confiar en la medida (2026-11-29).
 
 ## Pipeline completo (2026-11-22)
 
@@ -38,6 +42,18 @@ atlas → 5 DWI al atlas → 6 tensor en el atlas → 7 ALPS. Diagrama: [`pipeli
 | Bvecs rotados con la parte rotacional (descomposición polar) de la matriz afín | Leemans & Jones 2009 (Magn Reson Med 61:1336-49); Alexander et al. 2001 (IEEE TMI 20:1131-9); convención FSL según la documentación de MRtrix3. Verificado con `tests/test_registro.py` | No rotar los bvecs |
 | Tensor en el atlas con DSI Studio, `--make_isotropic=0` (los mapas quedan en la grilla de 1 mm de las ROIs) | [DSI] cli_t2; [Marín] | DIPY |
 | Instalación mínima: micromamba + paquetes `fsl-eddy`, `fsl-bet2`, `fsl-data_standard`, `fsl-data_atlases` del canal conda de FSL + DSI Studio (`app/instalar.sh`). Python y sus librerías van en un entorno aparte del de FSL: mezclados, en macOS se cargaban dos copias de OpenMP (`OMP: Error #15`, Mac Apple Silicon, 2026-11-22) | [Reunión 2]: que corra en el Mac de la profesora con la menor cantidad de módulos | FSL completo (varios GB) |
+
+## Control de calidad (2026-11-29)
+
+`alps/calidad.py`. Solo lee archivos que el pipeline ya guarda, así que también se aplica a sujetos procesados antes.
+Salidas: `calidad.json`, `qc_registro.png`, `qc_movimiento.png`; la app los muestra con un semáforo.
+
+| Decisión | Fuente | Alternativa descartada |
+|---|---|---|
+| Movimiento: RMS absoluto y relativo medio (`eddy.eddy_movement_rms`, sin el volumen de referencia) y % de cortes outlier en los volúmenes con b > 0 (`eddy.eddy_outlier_map`) | [QUAD] (métricas de movimiento y outliers de eddy QC) | Correr `eddy_quad` (no está en la instalación mínima) |
+| Registro: correlación de Pearson entre el FA del sujeto en el atlas y el FA del HCP1065, en vóxeles con FA del atlas > 0.1, más una figura con el contorno del atlas (FA = 0.3, solo visual) | [DSI] reporta la correlación con el template como bondad de ajuste del registro (`--export_r`, cli_reg.html), sin umbral | Información mutua final de DIPY (sin escala interpretable) |
+| ROIs: % de vóxeles de cada esfera cuyo V1 va en el eje que supone el índice (z en SCR, y en SLF) y FA medio | [Taoka]: el índice supone fibras de proyección cráneo-caudales y de asociación antero-posteriores | Solo la figura en color-FA |
+| **SUPUESTO** Semáforo: amarillo si la métrica sale de media ± 2 DE de los controles ses-01 de ds001378 hacia el lado malo, rojo si sale de ± 3 DE. Umbrales en `alps/umbrales_qc.json` | [Pedido QC]; no hay umbrales publicados para estos datos (1.5T, 15 direcciones) | Umbrales absolutos fijos sin fuente |
 
 ## Pasos 1-3 (reestructuración del 2026-11-03)
 
