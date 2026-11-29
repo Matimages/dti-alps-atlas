@@ -15,7 +15,7 @@ from pathlib import Path
 import nibabel as nib
 import numpy as np
 
-from . import __version__
+from . import __version__, indice
 
 DSI_DOC = "https://dsi-studio.labsolver.org/doc"
 EDDY_DOC = "https://fsl.fmrib.ox.ac.uk/fsl/docs/diffusion/eddy"
@@ -191,8 +191,8 @@ def _paso7(fila):
                     "(proyección, SCR) y el fascículo longitudinal superior (asociación, SLF) de cada hemisferio, y calculó "
                     "ALPS = mean(Dxx_proy, Dxx_asoc) / mean(Dyy_proy, Dzz_asoc) en cada lado y su promedio.",
         "comandos": [],
-        "datos": [("ALPS izquierdo", f"{fila['alps_L']:.3f}"), ("ALPS derecho", f"{fila['alps_R']:.3f}"),
-                  ("ALPS promedio", f"{fila['alps']:.3f}")],
+        "datos": [("ALPS izquierdo", indice.formato(fila["alps_L"])), ("ALPS derecho", indice.formato(fila["alps_R"])),
+                  ("ALPS promedio", indice.formato(fila["alps"]))],
         "tabla": [{"Parámetro": h, "Valor": " · ".join(f"{fila[k + h[-1]] * 1e3:.3f}" for k in
                    ("x_proj_", "x_assoc_", "y_proj_", "z_assoc_")),
                    "Qué es": "Dxx proy · Dxx asoc · Dyy proy · Dzz asoc (10⁻³ mm²/s)"}

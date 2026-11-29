@@ -6,8 +6,17 @@ Fuentes:
     ALPS_h = mean(Dxx_proy, Dxx_asoc) / mean(Dyy_proy, Dzz_asoc)   para h = L, R
     ALPS   = mean(ALPS_L, ALPS_R)
   Proyección = SCR, asociación = SLF. Los nombres de las claves siguen el CSV de alps.sh.
+- Decimales al mostrar el ALPS (app, informe, figura): 2, como Marín et al. 2025 (p. ej. "1.51 ± 0.20"). El CSV guarda
+  el valor sin redondear, para las estadísticas.
 """
 import numpy as np
+
+DECIMALES = 2
+
+
+def formato(valor):
+    """ALPS como texto con DECIMALES decimales."""
+    return f"{valor:.{DECIMALES}f}"
 
 
 def medias_en_rois(dxx, dyy, dzz, rois):

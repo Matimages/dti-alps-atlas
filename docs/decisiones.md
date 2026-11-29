@@ -41,6 +41,7 @@ atlas → 5 DWI al atlas → 6 tensor en el atlas → 7 ALPS. Diagrama: [`pipeli
 | Registro afín 12 gdl con DIPY (información mutua) al FA del HCP1065 | [Liu]; [alps.sh] `flirt -dof 12`; **SUPUESTO**: parámetros del tutorial de [DIPY] | Registro no lineal |
 | Bvecs rotados con la parte rotacional (descomposición polar) de la matriz afín | Leemans & Jones 2009 (Magn Reson Med 61:1336-49); Alexander et al. 2001 (IEEE TMI 20:1131-9); convención FSL según la documentación de MRtrix3. Verificado con `tests/test_registro.py` | No rotar los bvecs |
 | Tensor en el atlas con DSI Studio, `--make_isotropic=0` (los mapas quedan en la grilla de 1 mm de las ROIs) | [DSI] cli_t2; [Marín] | DIPY |
+| ALPS mostrado con 2 decimales (app, informe, figuras); el CSV lo guarda sin redondear | [Marín] reporta el ALPS con 2 decimales (p. ej. 1.51 ± 0.20) | 3 decimales (versión anterior de la app) |
 | Instalación mínima: micromamba + paquetes `fsl-eddy`, `fsl-bet2`, `fsl-data_standard`, `fsl-data_atlases` del canal conda de FSL + DSI Studio (`app/instalar.sh`). Python y sus librerías van en un entorno aparte del de FSL: mezclados, en macOS se cargaban dos copias de OpenMP (`OMP: Error #15`, Mac Apple Silicon, 2026-11-22) | [Reunión 2]: que corra en el Mac de la profesora con la menor cantidad de módulos | FSL completo (varios GB) |
 
 ## Control de calidad (2026-11-29)
@@ -146,7 +147,7 @@ Vóxeles en la grilla JHU-ICBM-FA-1mm (182×218×182; x = 90 − i, y = −126 +
 - Sin TOPUP (no hay adquisición con fase inversa en ds001378).
 - Sin registro no lineal (solo afín).
 - El resultado varía ~±1 % entre corridas y entre computadores. Pruebas con sub-control01 (2026-11-22 a 24):
-  - ALPS: PC fijo Linux 1.833; Mac Apple Silicon 1.857; notebook Linux 1.825 y 1.846 (dos corridas).
+  - ALPS: PC fijo Linux 1.83; Mac Apple Silicon 1.86; notebook Linux 1.83 y 1.85 (dos corridas).
   - eddy no es determinista: corrido dos veces en la misma máquina, con los mismos datos y 12 hilos, difiere hasta 0.027 mm
     en los parámetros de movimiento y un 0.17 % en la imagen corregida. Entre máquinas Linux la diferencia es del mismo orden.
   - El registro afín de DIPY sí es determinista en una misma máquina (mismo FA → matriz idéntica), pero amplifica la

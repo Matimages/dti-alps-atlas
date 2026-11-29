@@ -14,7 +14,7 @@ import streamlit as st
 RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ))
 
-from alps import __version__, atlas, calidad, informe, tensor  # noqa: E402
+from alps import __version__, atlas, calidad, indice, informe, tensor  # noqa: E402
 from alps.pipeline import _id_desde_ruta, ejecutar  # noqa: E402
 
 RESULTADOS = RAIZ / "resultados_app"
@@ -102,9 +102,9 @@ def _mostrar_resultado(carpeta, versiones, pasos, fila=None):
     if fila:
         with st.container(border=True):
             c1, c2, c3 = st.columns(3)
-            c1.metric("ALPS promedio", f"{fila['alps']:.3f}")
-            c2.metric("Hemisferio izquierdo", f"{fila['alps_L']:.3f}")
-            c3.metric("Hemisferio derecho", f"{fila['alps_R']:.3f}")
+            c1.metric("ALPS promedio", indice.formato(fila["alps"]))
+            c2.metric("Hemisferio izquierdo", indice.formato(fila["alps_L"]))
+            c3.metric("Hemisferio derecho", indice.formato(fila["alps_R"]))
     st.image(str(rutas.get("figura_alps", rutas.get("figura"))))
     _mostrar_calidad(carpeta)
     with st.expander("Detalle técnico: qué hizo cada paso, con qué parámetros y en qué documentación se basa"):

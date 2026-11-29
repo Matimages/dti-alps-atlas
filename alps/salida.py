@@ -17,6 +17,8 @@ import matplotlib.pyplot as plt
 import nibabel as nib
 import numpy as np
 
+from .indice import formato
+
 COLUMNAS = ["id", "x_proj_L", "x_assoc_L", "y_proj_L", "z_assoc_L",
             "x_proj_R", "x_assoc_R", "y_proj_R", "z_assoc_R", "alps_L", "alps_R", "alps"]
 ETIQUETAS = {"L_SCR": 1, "R_SCR": 2, "L_SLF": 3, "R_SLF": 4}
@@ -55,8 +57,8 @@ def figura_qc(color_fa_template, rois, resultado, ruta, titulo="", k=99):
     for nombre, m in rois.items():
         ci, cj, _ = np.argwhere(m).mean(axis=0)
         ejes[1].text(ci, cj + 4, nombre.replace("_", "-"), color=COLORES[nombre], ha="center", fontsize=9)
-    fig.suptitle(f"{titulo}  ALPS L = {resultado['alps_L']:.3f}   R = {resultado['alps_R']:.3f}   "
-                 f"media = {resultado['alps']:.3f}\nColor-FA del sujeto en el atlas (MNI 1 mm), corte axial z = {k - 72} mm "
+    fig.suptitle(f"{titulo}  ALPS L = {formato(resultado['alps_L'])}   R = {formato(resultado['alps_R'])}   "
+                 f"media = {formato(resultado['alps'])}\nColor-FA del sujeto en el atlas (MNI 1 mm), corte axial z = {k - 72} mm "
                  f"(convención radiológica). Blanco: proyección (SCR). Amarillo: asociación (SLF).")
     fig.tight_layout()
     fig.savefig(ruta, dpi=110)
