@@ -14,7 +14,7 @@ import streamlit as st
 RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ))
 
-from alps import atlas, calidad, informe, tensor  # noqa: E402
+from alps import __version__, atlas, calidad, informe, tensor  # noqa: E402
 from alps.pipeline import _id_desde_ruta, ejecutar  # noqa: E402
 
 RESULTADOS = RAIZ / "resultados_app"
@@ -130,7 +130,7 @@ st.title("Índice DTI-ALPS")
 st.markdown("Análisis de la difusividad a lo largo del espacio perivascular (Taoka et al. 2017), propuesto como marcador "
             "de la función glinfática, calculado con un atlas estándar en DTI clínica de 1.5T.")
 st.caption("FSL eddy → registro afín al atlas HCP1065 → tensor DTI en el atlas (DSI Studio) → ALPS en las ROIs de "
-           "referencia de Liu et al. 2024 · Magíster BME423, Universidad de Valparaíso")
+           f"referencia de Liu et al. 2024 · Magíster BME423, Universidad de Valparaíso · Versión {__version__}")
 
 procesar, candidatos = st.tabs(["Procesar un sujeto", "Atlas y ROIs de referencia"])
 

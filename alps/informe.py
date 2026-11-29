@@ -15,6 +15,8 @@ from pathlib import Path
 import nibabel as nib
 import numpy as np
 
+from . import __version__
+
 DSI_DOC = "https://dsi-studio.labsolver.org/doc"
 EDDY_DOC = "https://fsl.fmrib.ox.ac.uk/fsl/docs/diffusion/eddy"
 DIPY_REG = "https://docs.dipy.org/stable/examples_built/registration/affine_registration_3d.html"
@@ -23,8 +25,8 @@ ALPS_SH = "https://github.com/gbarisano/alps"
 EDDY_PARAMETROS = {  # parámetro: qué es (guía de eddy)
     "nthr": "Hilos de CPU (agregado: DSI Studio usaba 1)",
     "slm": "Modelo de segundo nivel; la guía sugiere considerar 'linear' con pocas direcciones",
-    "repol": "Reemplazo de cortes outlier",
-    "ol_nstd": "Umbral (desviaciones estándar) para marcar un corte como outlier",
+    "repol": "Reemplazo de los datos outlier",
+    "ol_nstd": "Umbral (desviaciones estándar) para marcar outliers (eddy revisa cada corte de cada volumen)",
     "mporder": "Corrección slice-to-volume (0 = desactivada)",
     "niter": "Iteraciones",
     "flm": "Modelo de los campos de eddy",
@@ -75,10 +77,12 @@ def _paso2(c, fsl):
              "Philips sin JSON. **SUPUESTO**: ds001378 no trae el JSON con la fase. Sin TOPUP, el readout no cambia el "
              "resultado (FAQ de eddy).",
              "Sin TOPUP: no hay una adquisición con codificación de fase inversa."]
-    if outliers:  # "Slice 7 in scan 3 is an outlier with mean -21.6 standard deviations off, ..."
-        partes = [re.search(r"Slice (\d+) in scan (\d+) .*?mean (\S+) standard", o) for o in outliers]
-        notas.append("Cortes outlier detectados, que no se reemplazan porque `--repol=False` (numeración de eddy, desde 0): "
-                     + "; ".join(f"corte {p[1]} del volumen {p[2]} ({float(p[3]):.1f} DE)" for p in partes if p) + ".")
+    partes = [p for p in (re.search(r"Slice (\d+) in scan (\d+) .*?mean (\S+) standard", o) for o in outliers) if p]
+    volumenes = sorted({int(p[2]) for p in partes})  # "Slice 7 in scan 3 is an outlier with mean -21.6 standard ..."
+    if partes:
+        notas.append("Volúmenes outlier detectados por eddy (señal anómala en al menos un corte), que no se reemplazan "
+                     "porque `--repol=False` (numeración de eddy, desde 0): "
+                     + "; ".join(f"volumen {p[2]} (corte {p[1]}, {float(p[3]):.1f} DE)" for p in partes) + ".")
     return {
         "titulo": "2. Eddy y movimiento",
         "figura": "qc_eddy.png",
@@ -89,7 +93,7 @@ def _paso2(c, fsl):
         "comandos": [cmd for cmd, _ in fsl],
         "datos": [("Mov. absoluto medio", f"{rms[1:, 0].mean():.2f} mm"), ("Mov. absoluto máx.", f"{rms[:, 0].max():.2f} mm"),
                   ("Mov. relativo medio", f"{rms[1:, 1].mean():.2f} mm"), ("Mov. relativo máx.", f"{rms[:, 1].max():.2f} mm"),
-                  ("Cortes outlier", str(len(outliers)))],
+                  ("Volúmenes outlier", str(len(volumenes)))],
         "tabla": [{"Parámetro": f"--{p}", "Valor": _valor(valores, "--" + p), "Qué es": d}
                   for p, d in EDDY_PARAMETROS.items()],
         "notas": notas,
@@ -211,7 +215,7 @@ def versiones(dsi_log):
     else:  # solo los paquetes de app/instalar.sh: se informa la versión del paquete de eddy
         meta = sorted((fsldir / "conda-meta").glob("fsl-eddy-[0-9]*.json"))
         fsl = "fsl-eddy " + json.loads(meta[-1].read_text())["version"] if meta else "?"
-    return {"DSI Studio": dsi[1].strip() if dsi else "?", "FSL": fsl}
+    return {"DTI-ALPS": __version__, "DSI Studio": dsi[1].strip() if dsi else "?", "FSL": fsl}
 
 
 def a_markdown(nombre, version, lista):

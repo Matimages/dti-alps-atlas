@@ -17,6 +17,7 @@ flowchart TD
     E --> F["<b>5. DWI al atlas</b><br/>alps/registro.py<br/>16 volúmenes a la grilla de 1 mm + bvecs rotados"]
     F --> G["<b>6. Tensor en el atlas</b><br/>alps/tensor.py<br/>dsi_studio --action=src → rec --method=1 → exp<br/>salida: FA, MD, Dxx, Dyy, Dzz"]
     G --> H["<b>7. Índice ALPS</b><br/>alps/rois.py + alps/indice.py<br/>4 esferas de Liu (r = 2.5 mm)<br/>salida: alps.csv + qc_alps.png"]
+    H --> Q["<b>Control de calidad</b><br/>alps/calidad.py<br/>movimiento y volúmenes outlier, calce del registro, V1 en las ROIs<br/>salida: calidad.json + semáforo"]
 ```
 
 ## Fases
@@ -30,6 +31,7 @@ flowchart TD
 | 5. DWI al atlas | Cada volumen a la grilla del atlas (lineal); bvecs rotados con la parte rotacional (polar) de la matriz | DIPY `AffineMap`; NumPy | Leemans & Jones 2009; Alexander et al. 2001; convención de bvecs FSL (MRtrix3) | `alps/registro.py` |
 | 6. Tensor en el atlas | DTI sobre el DWI en el atlas, sin remuestrear (`--make_isotropic=0`); exporta FA, MD, txx, tyy, tzz | DSI Studio 2026.7.25 | https://dsi-studio.labsolver.org/doc/cli_t2.html; cli_exp.html; Marín et al. 2025 | `alps/tensor.py` |
 | 7. ALPS | Medias de Dxx, Dyy, Dzz en las esferas de Liu; ALPS por hemisferio y promedio | NumPy | Taoka et al. 2017; Liu et al. 2024; gbarisano/alps | `alps/rois.py`, `alps/indice.py` |
+| Control de calidad | Movimiento y volúmenes outlier de eddy; correlación FA sujeto vs atlas; % de V1 en el eje esperado en cada ROI; semáforo con umbrales de los controles (SUPUESTO) | NumPy, matplotlib | Bastiani et al. 2019 (QUAD); DSI Studio `--export_r`; Taoka et al. 2017 | `alps/calidad.py` |
 
 Cada sujeto deja `fsl.log` y `dsi_studio.log` con el comando exacto de cada llamada, e `informe.md` con el detalle de
 cada paso (también se ve en la app).

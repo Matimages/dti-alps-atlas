@@ -15,8 +15,9 @@ Desde el 2026-11-22 eddy se llama directamente y no a través de DSI Studio. DSI
   --mporder=0). Guía: https://fsl.fmrib.ox.ac.uk/fsl/docs/diffusion/eddy/users_guide/index.html.
   Andersson & Sotiropoulos 2016, NeuroImage 125:1063-78.
 - Salidas: eddy.nii.gz (DWI corregido) y eddy.eddy_rotated_bvecs (bvecs rotados por el movimiento estimado; FAQ de eddy).
-- Figura QC (qc_eddy.png): DWI original y corregido, y su diferencia, en el corte outlier más extremo del reporte de eddy
-  (`.eddy_outlier_report`) o, si no hay outliers, en el volumen con más movimiento (`.eddy_movement_rms`).
+- Figura QC (qc_eddy.png): DWI original y corregido, y su diferencia, en el volumen outlier más extremo del reporte de
+  eddy (`.eddy_outlier_report`, que indica el corte con la señal anómala) o, si no hay outliers, en el volumen con más
+  movimiento (`.eddy_movement_rms`).
 """
 import os
 import re
@@ -77,7 +78,7 @@ def figura_eddy(carpeta, ruta, original):
                 for m in re.finditer(r"Slice (\d+) in scan (\d+) .*?mean (\S+) standard", reporte)]
     if outliers:
         _, k, v, de = max(outliers)
-        motivo = f"Corte outlier más extremo según eddy ({de:.1f} DE; no se reemplaza)"
+        motivo = f"Volumen outlier más extremo según eddy (corte {k}, {de:.1f} DE; no se reemplaza)"
     else:
         v = int(np.loadtxt(c / "eddy.eddy_movement_rms")[:, 0].argmax())
         k = antes.shape[2] // 2

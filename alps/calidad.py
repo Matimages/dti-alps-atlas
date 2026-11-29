@@ -2,8 +2,10 @@
 
 Solo lee archivos que el pipeline ya deja en la carpeta del sujeto; no reprocesa (sirve para sujetos procesados antes).
 1. Movimiento (eddy): desplazamiento RMS absoluto y relativo medio (`eddy.eddy_movement_rms`, columnas 1 y 2, sin el
-   volumen de referencia) y % de cortes outlier de los volúmenes con b > 0 (`eddy.eddy_outlier_map`). Son las métricas de
-   movimiento y outliers de QUAD (Bastiani et al. 2019, NeuroImage 184:801-12, doi:10.1016/j.neuroimage.2018.09.073).
+   volumen de referencia) y % de volúmenes outlier entre los volúmenes con b > 0. eddy evalúa la señal corte a corte
+   (`eddy.eddy_outlier_map`: fila = volumen, columna = corte); un volumen cuenta como outlier si eddy marcó al menos uno
+   de sus cortes. Métricas de movimiento y outliers de QUAD (Bastiani et al. 2019, NeuroImage 184:801-12,
+   doi:10.1016/j.neuroimage.2018.09.073).
 2. Registro: correlación de Pearson entre el FA del sujeto llevado al atlas (`fa_sujeto_en_atlas.nii.gz`) y el FA del
    atlas, en los vóxeles con FA del atlas > 0.1 (la misma de alps/informe.py). DSI Studio reporta la correlación con el
    template como bondad de ajuste del registro (`--export_r`, https://dsi-studio.labsolver.org/doc/cli_reg.html); no da
@@ -35,7 +37,7 @@ EJE_ESPERADO = {"SCR": 2, "SLF": 1}  # índice del eje de V1: 1 = y (antero-post
 # métrica: (etiqueta, unidad, dirección mala: +1 = alto es malo, -1 = bajo es malo)
 METRICAS = {"mov_abs": ("Movimiento absoluto medio", "mm", 1),
             "mov_rel": ("Movimiento relativo medio", "mm", 1),
-            "outliers_pct": ("Cortes outlier", "%", 1),
+            "vol_outlier_pct": ("Volúmenes outlier", "%", 1),
             "r_registro": ("Correlación FA sujeto vs atlas", "", -1),
             "roi_eje_min": ("V1 en el eje esperado (peor ROI)", "%", -1),
             "roi_fa_min": ("FA medio (peor ROI)", "", -1)}
@@ -46,7 +48,7 @@ def _movimiento(c):
     mapa = np.loadtxt(c / "eddy.eddy_outlier_map", skiprows=1)  # fila = volumen, columna = corte (1 = outlier)
     dw = np.loadtxt(c / "dwi_atlas.bval", ndmin=1) > 50
     return rms, mapa, {"mov_abs": rms[1:, 0].mean(), "mov_rel": rms[1:, 1].mean(),
-                       "outliers_pct": 100 * mapa[dw].mean()}
+                       "vol_outlier_pct": 100 * (mapa[dw].sum(1) > 0).mean()}
 
 
 def _rois(c, esferas):
@@ -88,11 +90,15 @@ def _figura_movimiento(rms, mapa, ruta):
     a1.plot(rms[:, 1], "s-", label="Relativo (respecto del volumen anterior)")
     a1.set_ylabel("Desplazamiento RMS (mm)")
     a1.legend(fontsize=9)
-    a2.bar(np.arange(len(mapa)), mapa.sum(1), color="#C0392B")
-    a2.set_ylabel("Cortes outlier")
-    a2.yaxis.set_major_locator(matplotlib.ticker.MaxNLocator(integer=True))
+    outlier = mapa.sum(1) > 0
+    a2.bar(np.arange(len(mapa)), outlier, color="#C0392B")
+    for v in np.flatnonzero(outlier):
+        a2.text(v, 1.02, f"{int(mapa[v].sum())} corte(s)", ha="center", fontsize=8)
+    a2.set_ylim(0, 1.3)
+    a2.set_yticks([0, 1], ["no", "sí"])
+    a2.set_ylabel("Volumen outlier")
     a2.set_xlabel("Volumen (numeración de eddy, desde 0)")
-    fig.suptitle("Movimiento y cortes outlier estimados por FSL eddy")
+    fig.suptitle("Movimiento por volumen y volúmenes outlier según FSL eddy")
     fig.tight_layout()
     fig.savefig(ruta, dpi=100)
     plt.close(fig)
@@ -140,6 +146,8 @@ def leer(carpeta):
     if not ruta.exists():
         return None
     d = json.loads(ruta.read_text(encoding="utf-8"))
+    if set(METRICAS) - set(d["metricas"]):  # calidad.json de una versión anterior: hay que recalcularlo
+        return None
     d["semaforo"] = semaforo(d["metricas"])
     return d
 

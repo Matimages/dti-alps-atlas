@@ -50,7 +50,7 @@ Salidas: `calidad.json`, `qc_registro.png`, `qc_movimiento.png`; la app los mues
 
 | Decisión | Fuente | Alternativa descartada |
 |---|---|---|
-| Movimiento: RMS absoluto y relativo medio (`eddy.eddy_movement_rms`, sin el volumen de referencia) y % de cortes outlier en los volúmenes con b > 0 (`eddy.eddy_outlier_map`) | [QUAD] (métricas de movimiento y outliers de eddy QC) | Correr `eddy_quad` (no está en la instalación mínima) |
+| Movimiento: RMS absoluto y relativo medio (`eddy.eddy_movement_rms`, sin el volumen de referencia) y % de volúmenes outlier entre los volúmenes con b > 0. eddy evalúa la señal corte a corte (`eddy.eddy_outlier_map`); un volumen es outlier si tiene al menos un corte marcado | [QUAD] (métricas de movimiento y outliers de eddy QC); se habla de volúmenes a pedido de la profesora (2026-11-29) | Contar cortes outlier (lo que reporta eddy internamente); correr `eddy_quad` (no está en la instalación mínima) |
 | Registro: correlación de Pearson entre el FA del sujeto en el atlas y el FA del HCP1065, en vóxeles con FA del atlas > 0.1, más una figura con el contorno del atlas (FA = 0.3, solo visual) | [DSI] reporta la correlación con el template como bondad de ajuste del registro (`--export_r`, cli_reg.html), sin umbral | Información mutua final de DIPY (sin escala interpretable) |
 | ROIs: % de vóxeles de cada esfera cuyo V1 va en el eje que supone el índice (z en SCR, y en SLF) y FA medio | [Taoka]: el índice supone fibras de proyección cráneo-caudales y de asociación antero-posteriores | Solo la figura en color-FA |
 | **SUPUESTO** Semáforo: amarillo si la métrica sale de media ± 2 DE de los controles ses-01 de ds001378 hacia el lado malo, rojo si sale de ± 3 DE. Umbrales en `alps/umbrales_qc.json` | [Pedido QC]; no hay umbrales publicados para estos datos (1.5T, 15 direcciones) | Umbrales absolutos fijos sin fuente |
@@ -77,7 +77,7 @@ las herramientas y fuentes de cada paso está en [`pipeline.md`](pipeline.md).
 | Máscara para eddy: U-Net de DSI Studio | [DSI] `run_eddy` (default) | `bet` |
 | Reconstrucción DTI: `--method=1 --other_output=md,tensor`; el resto en los defaults de DSI Studio (máscara automática, remuestreo `make_isotropic=2`, `dti_ignore_high_b=1`) | [DSI] cli_t2; [Marín] y tesis: DTI pidiendo "tensor" | Tensor con DIPY (OLS), implementado antes |
 | Figura QC con color-FA = \|V1\|·FA, calculado a partir del tensor completo exportado (también txy, txz, tyz); solo para mirar | Pajevic & Pierpaoli 1999 (Magn Reson Med 42:526-40); [Marín]: los neurorradiólogos ubican las fibras por color | FA en escala de grises (versión anterior) |
-| Figura QC de eddy: DWI original y corregido, y su diferencia, en el corte outlier más extremo (o en el volumen con más movimiento) | [eddy] `.eddy_outlier_report` y `.eddy_movement_rms`. DSI Studio borra el NIfTI que le pasa a eddy, así que se compara con el original (mismos datos), ambos llevados a RAS | Solo métricas numéricas |
+| Figura QC de eddy: DWI original y corregido, y su diferencia, en el volumen outlier más extremo, en el corte que marcó eddy (o en el volumen con más movimiento) | [eddy] `.eddy_outlier_report` y `.eddy_movement_rms`. DSI Studio borra el NIfTI que le pasa a eddy, así que se compara con el original (mismos datos), ambos llevados a RAS | Solo métricas numéricas |
 | Mapas exportados: fa, md, txx, tyy, tzz (`--action=exp`) | [DSI] cli_exp; txx/tyy/tzz son las filas que usan los neurorradiólogos (`Archive 4`) | — |
 
 Observaciones para discutir con la profesora:

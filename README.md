@@ -2,6 +2,9 @@
 
 Sistematiza el cálculo del índice DTI-ALPS en MRI clínica de 1.5T. Proyecto de magíster BME423 (Universidad de Valparaíso).
 
+**Versión 1.0** (primera versión estable; historial y reglas de versión en [`docs/versiones.md`](docs/versiones.md)).
+
+- Manual de usuario: [`docs/manual_usuario.md`](docs/manual_usuario.md). Manual técnico: [`docs/manual_tecnico.md`](docs/manual_tecnico.md).
 - Fases, herramientas y fuentes: [`docs/pipeline.md`](docs/pipeline.md).
 - Cada decisión metodológica, con su fuente y la alternativa descartada: [`docs/decisiones.md`](docs/decisiones.md).
 
@@ -34,7 +37,7 @@ Instructivo corto, paso a paso y con los comandos para copiar: [`docs/instalar.m
 Una sola vez, desde la carpeta del repositorio. No usa `sudo` y deja todo dentro de `herramientas/`:
 
 ```bash
-cd ~/Downloads/dti-alps-atlas-main && bash app/instalar.sh
+cd ~/Downloads/dti-alps-atlas-1.0 && bash app/instalar.sh
 ```
 
 Instala micromamba, un entorno con Python 3.12 y las librerías de `requirements.txt`, otro entorno aparte con **solo** los
@@ -48,7 +51,7 @@ En Windows: dentro de WSL2 (Ubuntu), porque FSL no tiene versión nativa para Wi
 App: en macOS, doble clic en `app/abrir_app.command`, o desde la terminal:
 
 ```bash
-cd ~/Downloads/dti-alps-atlas-main && bash app/abrir_app.command
+cd ~/Downloads/dti-alps-atlas-1.0 && bash app/abrir_app.command
 ```
 
 Se abre en el navegador (http://localhost:8501). Se sube el DWI (zip DICOM, o NIfTI + bval + bvec) o se escribe su ruta.

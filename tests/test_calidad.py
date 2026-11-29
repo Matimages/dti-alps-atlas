@@ -25,5 +25,5 @@ def test_sin_umbrales():
 
 def test_de_cero():
     u = {k: {"media": 0.0, "de": 0.0, "n": 16} for k in calidad.METRICAS}
-    assert calidad.semaforo(_metricas(0.5), u)["outliers_pct"] == "rojo"
-    assert calidad.semaforo(_metricas(0.0), u)["outliers_pct"] == "verde"
+    assert calidad.semaforo(_metricas(0.5), u)["vol_outlier_pct"] == "rojo"
+    assert calidad.semaforo(_metricas(0.0), u)["vol_outlier_pct"] == "verde"
