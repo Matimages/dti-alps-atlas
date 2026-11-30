@@ -41,7 +41,8 @@ Así, dos resultados con la misma versión MAYOR son comparables entre sí.
 - Control de calidad con semáforo:
   - movimiento y volúmenes outlier de eddy;
   - correlación del FA del sujeto con el del atlas;
-  - % de vóxeles con V1 en el eje esperado en cada ROI.
+  - % de vóxeles con V1 en el eje esperado en cada ROI;
+  - umbrales: media ± 2 DE (amarillo) y ± 3 DE (rojo) de los 16 controles ses-01 de ds001378 (`alps/umbrales_qc.json`).
 - App Streamlit para macOS y Linux (Windows con WSL2), con instalación mínima (`app/instalar.sh`), informe por paso y
   descarga de todos los resultados en un `.zip`.
 - Manuales: [`manual_usuario.md`](manual_usuario.md) y [`manual_tecnico.md`](manual_tecnico.md).

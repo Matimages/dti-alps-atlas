@@ -21,7 +21,7 @@ Sistematiza el cálculo del índice DTI-ALPS en MRI clínica de 1.5T. Proyecto d
    por hemisferio, y su promedio.
 
 **Control de calidad** (`alps/calidad.py`, también para sujetos ya procesados: `python -m alps.calidad <carpeta>`):
-movimiento y cortes outlier de eddy, correlación del FA del sujeto con el del atlas tras el registro, y % de vóxeles de
+movimiento y volúmenes outlier de eddy, correlación del FA del sujeto con el del atlas tras el registro, y % de vóxeles de
 cada ROI con la fibra en la dirección que supone el índice. La app los muestra con un semáforo cuyos umbrales salen de
 los controles de ds001378 (SUPUESTO, ver `docs/decisiones.md`).
 
