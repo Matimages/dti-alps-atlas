@@ -70,6 +70,19 @@ Pruebas:
 herramientas/python/bin/python -m pytest tests
 ```
 
+## Informe y estadísticas
+
+- Informe final en LaTeX y su PDF: [`report/main.pdf`](report/main.pdf); resumen de 2 páginas:
+  [`report/resumen.pdf`](report/resumen.pdf). Cómo compilarlos: [`report/LEEME.md`](report/LEEME.md).
+- Las tablas y figuras de resultados del informe (lote de los 50 DWI de ds001378) se generan con:
+
+  ```bash
+  DTI_ALPS_DATASET=<ruta a ds001378> herramientas/python/bin/python analisis/estadisticas.py [carpeta de resultados]
+  ```
+
+  Lee los resultados de cada DWI procesado (por defecto `resultados_app/`) y escribe en `salidas/estadisticas/`. La
+  comparación con los neurorradiólogos necesita sus tablas, que no son públicas (ver `alps/expertos.py`).
+
 ## Limitaciones
 
 - Sin TOPUP: ds001378 no tiene una adquisición con fase inversa. Fase y readout de eddy son un SUPUESTO (ver `docs/decisiones.md`).

@@ -1,0 +1,906 @@
+% Pseudo-paper: DTI-ALPS con atlas estándar en MRI clínica de 1.5 T (BME423, UV).
+% Compila en Overleaf con pdfLaTeX o XeLaTeX + BibTeX. Ver LEEME.md.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+\fi
+\usepackage[spanish,es-tabla,es-noshorthands,es-nodecimaldot]{babel}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figuras/}}
+\captionsetup{font=small,labelfont=bf}
+\setlength{\emergencystretch}{2em}
+\floatname{algorithm}{Algoritmo}
+\algrenewcommand\algorithmicrequire{\textbf{Entrada:}}
+\algrenewcommand\algorithmicensure{\textbf{Salida:}}
+\algrenewcommand\algorithmicfor{\textbf{para}}
+\algrenewcommand\algorithmicdo{\textbf{hacer}}
+\algrenewcommand\algorithmicend{\textbf{fin}}
+\algrenewcommand\algorithmicreturn{\textbf{devolver}}
+
+% Marcadores: lo que aún no existe va en rojo; lo que no tiene fuente se rotula SUPUESTO.
+\DeclareRobustCommand{\pendiente}[1]{\textcolor{red}{\textbf{[PENDIENTE:} #1\textbf{]}}}
+\DeclareRobustCommand{\supuesto}{\textsc{supuesto}}
+\newcommand{\figpendiente}[2]{\fbox{\parbox[c][#1][c]{0.9\linewidth}{\centering\pendiente{#2}}}}
+\newcommand{\Dxx}{D_{xx}}
+\newcommand{\Dyy}{D_{yy}}
+\newcommand{\Dzz}{D_{zz}}
+
+\title{\textbf{C\'alculo sistematizado del \'indice DTI-ALPS con un atlas est\'andar en resonancia magn\'etica cl\'inica de 1.5\,T}}
+\author{Mat\'ias Ruiz-Tagle Schiattino\\
+\small Ingenier\'ia Civil Biom\'edica (articulado al Mag\'ister en Ciencias de la Ingenier\'ia, menci\'on Biom\'edica)\\
+\small Escuela de Ingenier\'ia Civil Biom\'edica, Universidad de Valpara\'iso\thanks{Tema propuesto y coguiado por la
+prof.\ St\'eren Chabert (Escuela de Ingenier\'ia Civil Biom\'edica, UV). Proyecto del ramo BME423 Procesamiento de
+Im\'agenes M\'edicas, prof.\ Alejandro Veloz. Repositorio:
+\url{https://github.com/Matimages/dti-alps-atlas}.}}
+\date{3 de diciembre de 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent\textbf{Introducci\'on.} El \'indice DTI-ALPS (\emph{diffusion tensor image analysis along the perivascular
+space}) estima de forma no invasiva la difusividad a lo largo de los espacios perivasculares, y se ha propuesto como
+marcador del sistema glinf\'atico. Su c\'alculo cl\'asico depende de cuatro regiones de inter\'es (ROIs) dibujadas a mano:
+en un estudio previo a 1.5\,T, cuatro neurorradi\'ologos midiendo los mismos 16 controles alcanzaron un coeficiente de
+correlaci\'on intraclase (ICC) de solo 0.34. \textbf{M\'etodos.} Se implement\'o un \emph{pipeline} autom\'atico de siete
+pasos que elimina esa decisi\'on manual: correcci\'on de corrientes de Foucault y movimiento con FSL \texttt{eddy}, FA
+del sujeto para guiar el registro, registro af\'in de 12 grados de libertad (informaci\'on mutua) al atlas FSL HCP1065
+de 1\,mm, remuestreo del DWI al atlas con rotaci\'on de los vectores de gradiente por descomposici\'on polar, ajuste
+del tensor directamente en el espacio del atlas con DSI Studio, y c\'alculo del \'indice en cuatro esferas de 2.5\,mm de
+radio de Liu et al.\ (2024). A diferencia del \emph{pipeline} de referencia, que calcula el tensor en el sujeto y
+traslada los mapas sin reorientarlos, aqu\'i $\Dxx$, $\Dyy$ y $\Dzz$ quedan definidos en los ejes del atlas. Cada resultado se acompa\~na de indicadores de calidad del movimiento, del registro y de la
+orientaci\'on de las fibras en las ROIs. Se evalu\'o
+en los 50 DWI del conjunto p\'ublico ds001378 (Philips 1.5\,T, $b=1000$\,s/mm$^2$, 15 direcciones; 16 controles y 9
+pacientes con SCA2, dos sesiones separadas por 1.6 a 4.6 a\~nos). \textbf{Resultados.} Los 50 DWI se procesaron sin
+intervenci\'on manual. La concordancia entre sesiones fue buena (ICC $=0.82$ [IC 95\,\% 0.51; 0.93]; sesgo $+0.08$),
+aunque el intervalo entre sesiones impide llamarla test-retest. Entre los cuatro neurorradi\'ologos se reprodujo un ICC
+pobre (0.32, frente a 0.34 publicado); el atlas tambi\'en concord\'o con ellos en grado pobre (ICC 0.08--0.49 por
+experto) y dio valores sistem\'aticamente m\'as altos (sesgo $+0.23$). Los pacientes tuvieron ALPS menor que los controles
+($1.48\pm0.18$ vs.\ $1.63\pm0.25$ en la sesi\'on 1), sin diferencia significativa ($p=0.13$). El mismo DWI dio
+1.83--1.86 entre corridas y computadores ($\approx\pm1$\,\%). \textbf{Conclusi\'on.} El \emph{pipeline} elimina la
+decisi\'on manual y entrega un \'indice consistente entre sesiones, pero no equivalente en escala al de las ROIs
+manuales: sus valores no son intercambiables con los de los expertos.
+
+\medskip\noindent\textbf{Palabras clave:} DTI-ALPS; sistema glinf\'atico; registro af\'in; reorientaci\'on del tensor;
+atlas HCP1065; resonancia magn\'etica de 1.5\,T; reproducibilidad.
+\end{abstract}
+
+% =====================================================================================================================
+\section{Introducci\'on y descripci\'on del problema}
+
+El sistema glinf\'atico es una v\'ia de limpieza de solutos del par\'enquima cerebral que depende del flujo de l\'iquido
+cefalorraqu\'ideo por los espacios perivasculares~\cite{iliff2012}. Taoka et al.~\cite{taoka2017} propusieron
+observarlo con im\'agenes de tensor de difusi\'on (DTI) mediante el \'indice ALPS. La idea se apoya en una disposici\'on
+anat\'omica particular: en un corte axial a la altura del cuerpo de los ventr\'iculos laterales, las venas medulares, y
+con ellas los espacios perivasculares, corren en direcci\'on derecha-izquierda (eje $x$); las fibras de proyecci\'on
+corren en direcci\'on cr\'aneo-caudal (eje $z$) junto al ventr\'iculo, y las fibras de asociaci\'on del fasc\'iculo
+longitudinal superior corren en direcci\'on antero-posterior (eje $y$), por fuera de las anteriores
+(Fig.~\ref{fig:esquema}). En ambas zonas la direcci\'on $x$ es perpendicular a las fibras dominantes, de modo que la
+difusividad en $x$ que exceda a la difusividad perpendicular ``esperable'' se atribuye al espacio perivascular:
+\begin{equation}
+\mathrm{ALPS} = \frac{\operatorname{mean}\left(D_{xx,\mathrm{proy}},\, D_{xx,\mathrm{asoc}}\right)}
+                     {\operatorname{mean}\left(D_{yy,\mathrm{proy}},\, D_{zz,\mathrm{asoc}}\right)},
+\label{eq:alps}
+\end{equation}
+donde los sub\'indices indican la ROI de proyecci\'on o de asociaci\'on en que se promedia cada elemento diagonal del
+tensor. Un valor cercano a 1 indica poca difusi\'on preferente a lo largo del espacio perivascular.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=1.05, every node/.style={font=\small}]
+  % ventrículo lateral (corte axial de un hemisferio)
+  \fill[gray!25] (0,0) rectangle (1.0,4.0);
+  \node[rotate=90] at (0.5,2) {ventr\'iculo lateral};
+  % fibras de proyección: corren en z (saliendo del plano)
+  \fill[blue!20] (1.3,0) rectangle (2.3,4.0);
+  \foreach \yy in {0.3,0.8,...,3.8} {\foreach \xx in {1.5,2.1} {\draw[blue!70!black] (\xx,\yy) circle (0.07); \fill[blue!70!black] (\xx,\yy) circle (0.02);}}
+  % fibras de asociación: corren en y
+  \fill[green!25] (3.0,0) rectangle (4.0,4.0);
+  \foreach \xx in {3.2,3.5,3.8} {\draw[-{Stealth}, green!45!black, thick] (\xx,0.2) -- (\xx,3.8);}
+  % espacio perivascular / vena medular: corre en x
+  \draw[-{Stealth}, red!75!black, very thick, dashed] (1.0,2.0) -- (4.6,2.0);
+  \node[red!75!black, right, align=left] at (4.65,2.0) {vena medular\\(espacio perivascular, $x$)};
+  % ROIs
+  \draw[black, line width=1.2pt] (1.8,2.0) circle (0.32);
+  \draw[yellow!70!black, line width=1.2pt] (3.5,2.0) circle (0.32);
+  % rótulos
+  \node[align=center, below] at (1.8,-0.05) {proyecci\'on\\($z$, azul)};
+  \node[align=center, below] at (3.5,-0.05) {asociaci\'on\\($y$, verde)};
+  % ejes
+  \draw[-{Stealth}] (6.0,-0.4) -- (6.9,-0.4) node[right] {$x$ (D--I)};
+  \draw[-{Stealth}] (6.0,-0.4) -- (6.0,0.5) node[above] {$y$ (P$\to$A)};
+  \draw (6.0,-0.4) circle (0.09); \fill (6.0,-0.4) circle (0.025); \node[left] at (5.9,-0.4) {$z$};
+\end{tikzpicture}
+\caption{Esquema del corte axial donde se mide el \'indice ALPS (un hemisferio). Junto al ventr\'iculo lateral corren
+las fibras de proyecci\'on (eje $z$, saliendo del plano) y, m\'as afuera, las de asociaci\'on (eje $y$). La vena
+medular y su espacio perivascular cruzan ambas en el eje $x$. Los c\'irculos indican las ROIs de proyecci\'on (negro)
+y de asociaci\'on (amarillo). Basado en la descripci\'on de Taoka et al.~\cite{taoka2017} y Mar\'in et
+al.~\cite{marin2025}.}
+\label{fig:esquema}
+\end{figure}
+
+\paragraph{El problema: la decisi\'on manual.} En la pr\'actica, un neurorradi\'ologo elige el corte y dibuja las
+cuatro ROIs sobre el mapa de color-FA de cada sujeto. Mar\'in et al.~\cite{marin2025} evaluaron el \'indice a
+1.5\,T, el campo de la mayor\'ia de los equipos cl\'inicos, y encontraron que la concordancia entre cuatro
+neurorradi\'ologos con 5 a 20 a\~nos de experiencia, midiendo los mismos 16 controles, fue baja (ICC $=0.34$), con
+coeficientes de variaci\'on por evaluador de 17.2 a 28.3\,\%. Los autores concluyen que el m\'etodo sigue siendo muy
+dependiente del usuario y proponen, como l\'inea futura, posicionar las ROIs de forma autom\'atica. Una segunda fuente
+de variabilidad es la orientaci\'on de la cabeza: $\Dxx$, $\Dyy$ y $\Dzz$ se definen en los ejes de la imagen, no en
+los de la anatom\'ia, y si la cabeza est\'a girada el \'indice cambia. Tatekawa et al.~\cite{tatekawa2023} mostraron que
+reorientar los mapas de difusividad a un espacio com\'un sube el ICC intra e inter-evaluador de 0.52--0.81 a m\'as de
+0.85. Taoka et al.~\cite{taoka2022} tambi\'en observaron que cambiar la posici\'on de la cabeza o el plano de
+imagen empeora la reproducibilidad, y que el \'indice depende del TE y del n\'umero de direcciones de difusi\'on. Por su
+parte, Liu et al.~\cite{liu2024} validaron un \emph{pipeline} con ROIs esf\'ericas fijas en un template
+est\'andar y obtuvieron ICC test-retest de 0.89--0.95 y entre equipos de distintos fabricantes de 0.77--0.95.
+
+\paragraph{Objetivo.} Sistematizar el c\'alculo del \'indice DTI-ALPS en MRI cl\'inica de 1.5\,T con un atlas
+est\'andar, de forma que no dependa de una decisi\'on manual del usuario, y evaluar su reproducibilidad. El trabajo se
+centra en la cadena de procesamiento de im\'agenes: correcci\'on de distorsiones, registro, interpolaci\'on, rotaci\'on
+de la matriz $b$ y estimaci\'on del tensor.
+
+\paragraph{Aportes.} (i) Un \emph{pipeline} de siete pasos en el que el tensor se estima \emph{despu\'es} del registro,
+en los ejes del atlas, en vez de trasladar mapas escalares sin reorientar como en el \emph{pipeline} de
+referencia~\cite{liu2024,alpssh}. (ii) Una aplicaci\'on (versi\'on 1.0) que lo ejecuta en macOS y Linux con una
+instalaci\'on m\'inima, deja trazabilidad completa de cada comando y acompa\~na cada \'indice de indicadores de
+calidad con un sem\'aforo. (iii) Una evaluaci\'on sobre los 50 DWI de
+ds001378: concordancia entre sesiones, comparaci\'on con los cuatro neurorradi\'ologos de Mar\'in et al.\ y controles vs.\ pacientes.
+
+% =====================================================================================================================
+\section{Datos}
+\label{sec:datos}
+
+Se us\'o el conjunto p\'ublico ds001378 de OpenNeuro~\cite{ds001378,mascalchi2018} (licencia CC-BY 4.0), el mismo de
+Mar\'in et al.~\cite{marin2025} y de la tesis previa~\cite{marin2022tesis}. Contiene 16 controles sanos y 9 pacientes
+con ataxia espinocerebelosa tipo 2 (SCA2), examinados dos veces en el mismo equipo (controles con $3.3\pm1.0$ a\~nos de
+separaci\'on y pacientes con $3.6\pm0.7$; rango 1.6 a 4.6 a\~nos), es decir, 50 adquisiciones de difusi\'on. Seg\'un
+\texttt{participants.tsv}, la edad en la primera sesi\'on fue de $49.8\pm19.0$ a\~nos en los controles (7 mujeres) y
+de $48.7\pm13.1$ en los pacientes (DE muestral; Mar\'in et al.~\cite{marin2025} informan $49.8\pm18.4$ para los
+controles, la misma edad con la DE poblacional). La Tabla~\ref{tab:adquisicion} resume el
+protocolo.
+
+\begin{table}[htbp]
+\centering
+\caption{Protocolo de difusi\'on de ds001378 (README del conjunto de datos).}
+\label{tab:adquisicion}
+\small
+\begin{tabularx}{0.9\linewidth}{lX}
+\toprule
+Equipo & Philips Intera 1.5\,T \\
+Secuencia & EPI \emph{single-shot}, axial \\
+TR / TE & 9394\,ms / 89\,ms \\
+FOV / matriz & $256\times256$\,mm / $128\times128$, 50 cortes de 3\,mm sin separaci\'on \\
+V\'oxel & $2\times2\times3$\,mm \\
+Difusi\'on & $b=1000$\,s/mm$^2$, 15 direcciones no colineales + 1 volumen $b=0$ (16 vol\'umenes) \\
+Excitaciones & 3 \\
+Fase inversa, JSON de fase & no disponibles \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{ROIs de referencia de los neurorradi\'ologos.} Para los 16 controles de la sesi\'on 1 se cuenta con las ROIs
+que dibujaron en DSI Studio cuatro neurorradi\'ologos (BO, FT, PC y RR) para Mar\'in et al.~\cite{marin2025}: dos por
+hemisferio, de 48\,mm$^3$ (rect\'angulos de $4\times4\times3$\,mm~\cite{marin2022tesis}), sobre el color-FA. De cada
+ROI se export\'o una tabla con $\Dxx$, $\Dyy$ y $\Dzz$. Este material no es p\'ublico y se usa solo para comparar.
+
+% =====================================================================================================================
+\section{Soluci\'on propuesta}
+
+La Fig.~\ref{fig:pipeline} resume el \emph{pipeline}. Cada decisi\'on, con su fuente y la alternativa descartada, est\'a
+registrada en \texttt{docs/decisiones.md} del repositorio; las que no tienen fuente directa se rotulan \supuesto. El
+Algoritmo~\ref{alg:pipeline} lo resume en pseudoc\'odigo.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  paso/.style={draw, rounded corners=2pt, fill=blue!6, minimum width=5.2cm, minimum height=0.8cm, align=center, font=\small},
+  nota/.style={font=\scriptsize, align=left, text width=6.6cm},
+  flecha/.style={-{Stealth}, thick},
+  node distance=0.42cm]
+  \node[paso] (p1) {\textbf{1. Entrada}\\ DICOM o NIfTI + \texttt{.bval}/\texttt{.bvec}};
+  \node[paso, below=of p1] (p2) {\textbf{2. Eddy y movimiento}\\ m\'ascara \texttt{bet2} $\to$ \texttt{eddy\_cpu}};
+  \node[paso, below=of p2] (p3) {\textbf{3. FA del sujeto}\\ tensor OLS, solo para registrar};
+  \node[paso, below=of p3, fill=orange!12] (p4) {\textbf{4. Registro af\'in (12 gdl)}\\ FA sujeto $\to$ FA del atlas HCP1065};
+  \node[paso, below=of p4, fill=orange!12] (p5) {\textbf{5. DWI al atlas}\\ 16 vol\'umenes a 1\,mm + bvecs rotados};
+  \node[paso, below=of p5, fill=orange!12] (p6) {\textbf{6. Tensor en el atlas}\\ $\Dxx,\Dyy,\Dzz$ en ejes del atlas};
+  \node[paso, below=of p6] (p7) {\textbf{7. \'Indice ALPS}\\ 4 esferas de Liu ($r=2.5$\,mm)};
+  \foreach \desde/\hasta in {p1/p2,p2/p3,p3/p4,p4/p5,p5/p6,p6/p7} \draw[flecha] (\desde) -- (\hasta);
+  \node[nota, right=0.5cm of p1] {dcm2niix~\cite{li2016}; valida un $b$ y una direcci\'on por volumen y al menos un $b_0$};
+  \node[nota, right=0.5cm of p2] {FSL~\cite{jenkinson2012} \texttt{bet2}~\cite{smith2002} y \texttt{eddy}~\cite{andersson2016}; sin denoising ni Gibbs};
+  \node[nota, right=0.5cm of p3] {DIPY \texttt{TensorModel}~\cite{garyfallidis2014}};
+  \node[nota, right=0.5cm of p4] {DIPY \texttt{affine\_registration}, informaci\'on mutua (\supuesto: par\'ametros)};
+  \node[nota, right=0.5cm of p5] {interpolaci\'on lineal; rotaci\'on polar de los bvecs~\cite{alexander2001,leemans2009}};
+  \node[nota, right=0.5cm of p6] {DSI Studio~\cite{yeh2025}, \texttt{--method=1 --make\_isotropic=0}};
+  \node[nota, right=0.5cm of p7] {Ec.~\eqref{eq:alps}~\cite{taoka2017}; ROIs de \texttt{alps.sh}~\cite{alpssh}};
+  \node[font=\scriptsize, text=orange!60!black, align=center] at ($(p5.west)+(-1.3,0)$) {cambio\\ clave};
+\end{tikzpicture}
+\caption{\emph{Pipeline} de siete pasos. En naranja, los pasos que distinguen esta propuesta: el DWI se lleva al atlas
+\emph{antes} de estimar el tensor, de modo que $\Dxx$, $\Dyy$ y $\Dzz$ quedan en los ejes del atlas y no en los de la
+cabeza de cada sujeto.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Paso 1: entrada}
+Se acepta una carpeta o \texttt{.zip} con DICOM, que se convierte a NIfTI con dcm2niix~\cite{li2016}, o un NIfTI con
+sus archivos \texttt{.bval} y \texttt{.bvec}. El encabezado NIfTI no guarda los valores $b$ ni las direcciones del
+gradiente, de modo que un NIfTI sin esos archivos se rechaza con error (DSI Studio solo advierte y sigue, lo que se
+verific\'o). Se exige un valor $b$ y una direcci\'on por volumen, y al menos un $b_0$ ($b<50$\,s/mm$^2$, umbral por
+defecto de DIPY).
+
+\subsection{Paso 2: corrientes de Foucault y movimiento}
+Primero se extrae el cerebro del primer $b_0$ con \texttt{bet2 -m}~\cite{smith2002}, como hace \texttt{alps.sh}
+antes de eddy~\cite{alpssh}. Luego FSL \texttt{eddy}~\cite{andersson2016} estima, para cada volumen, el movimiento
+r\'igido de la cabeza y el campo de distorsi\'on inducido por las corrientes de Foucault, y remuestrea el DWI
+corregido. Como el movimiento rota la cabeza respecto de los gradientes, eddy entrega tambi\'en los vectores de
+gradiente rotados (\texttt{.eddy\_rotated\_bvecs})~\cite{eddyguia,leemans2009}. Se usan los mismos par\'ametros con
+que DSI Studio llamaba a eddy (Tabla~\ref{tab:eddy}), m\'as todos los n\'ucleos disponibles: con un solo hilo el paso
+tomaba $\sim$45\,min por sujeto.
+
+\begin{table}[htbp]
+\centering
+\caption{Par\'ametros de FSL \texttt{eddy} (FSL 6.0.7.23). Salvo \texttt{--nthr}, son los valores por defecto, los
+mismos que usaba DSI Studio.}
+\label{tab:eddy}
+\small
+\begin{tabularx}{\linewidth}{lll X}
+\toprule
+Par\'ametro & Valor & Significado & Fuente / comentario \\
+\midrule
+\texttt{--acqp} & \texttt{0 1 0 0.1} & fase en $y$, \emph{readout} 0.1\,s & \supuesto: ds001378 no trae JSON; valor de \texttt{alps.sh} para Philips. Sin TOPUP el \emph{readout} no cambia el resultado~\cite{eddyguia} \\
+\texttt{--data\_is\_shelled} & s\'i & una sola capa $b$ & DSI Studio \\
+\texttt{--flm} & quadratic & modelo del campo de eddy & por defecto \\
+\texttt{--slm} & none & modelo de segundo nivel & la gu\'ia sugiere \texttt{linear} con pocas direcciones \\
+\texttt{--repol} & False & no reemplaza los datos \emph{outlier} & por defecto \\
+\texttt{--ol\_nstd} & 4 & umbral (DE) para marcar un \emph{outlier} & por defecto \\
+\texttt{--mporder} & 0 & sin correcci\'on \emph{slice-to-volume} & por defecto \\
+\texttt{--niter} & 5 & iteraciones & por defecto \\
+\texttt{--resamp} & jac & remuestreo final & \'unica opci\'on sin fase inversa \\
+\texttt{--nthr} & n.\ de n\'ucleos & paralelismo & agregado \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+No se aplica \emph{denoising} MP-PCA ni correcci\'on de anillos de Gibbs, que s\'i usa Liu et al.~\cite{liu2024}: a
+1.5\,T la relaci\'on se\~nal-ruido es m\'as baja que a 3\,T y el \emph{denoising} podr\'ia eliminar informaci\'on
+(acordado en la reuni\'on de proyecto del 2026-11-03); Mar\'in et al.\ tampoco los usan. No hay
+correcci\'on TOPUP porque ds001378 no tiene una adquisici\'on con fase inversa. La Fig.~\ref{fig:eddy} muestra el
+control visual que genera el \emph{pipeline}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{qc_eddy.png}
+\caption{Control visual del paso 2 en sub-control01, sesi\'on 1: el mismo corte y volumen antes y despu\'es de
+eddy, y la diferencia absoluta. Se muestra el volumen 3, el \'unico que eddy marc\'o como \emph{outlier} (por su corte
+7, a $-4.9$ DE); no se reemplaza porque \texttt{--repol=False}. Movimiento absoluto medio 0.41\,mm (m\'aximo
+0.62\,mm); movimiento relativo medio 0.20\,mm.}
+\label{fig:eddy}
+\end{figure}
+
+\subsection{Paso 3: FA del sujeto}
+Para guiar el registro se necesita una imagen con el mismo contraste que el atlas. Se ajusta el modelo del
+tensor~\cite{basser1994}
+\begin{equation}
+S_i = S_0 \exp\!\left(-b\,\mathbf{g}_i^{\top}\mathbf{D}\,\mathbf{g}_i\right),\qquad i=1,\dots,15,
+\label{eq:tensor}
+\end{equation}
+por m\'inimos cuadrados ordinarios sobre $\ln S_i$ (DIPY \texttt{TensorModel}, OLS~\cite{garyfallidis2014}, como el
+\texttt{dtifit} de \texttt{alps.sh}) dentro de la m\'ascara de \texttt{bet2}, y se calcula la anisotrop\'ia
+fraccional~\cite{basser1996}
+\begin{equation}
+\mathrm{FA}=\sqrt{\tfrac{3}{2}}\;\frac{\sqrt{(\lambda_1-\bar\lambda)^2+(\lambda_2-\bar\lambda)^2+(\lambda_3-\bar\lambda)^2}}
+{\sqrt{\lambda_1^2+\lambda_2^2+\lambda_3^2}},\qquad \bar\lambda=\tfrac{1}{3}\textstyle\sum_k\lambda_k ,
+\end{equation}
+donde $\lambda_k$ son los autovalores del $\mathbf{D}$ ajustado en~\eqref{eq:tensor}. Este FA se usa solo para el registro; el tensor que entra al
+\'indice se calcula en el paso 6.
+
+\subsection{Paso 4: registro af\'in al atlas FSL HCP1065}
+\paragraph{Atlas.} Se usa el FA del atlas FSL HCP1065 de 1\,mm (promedio de 1065 sujetos del Human Connectome
+Project, distribuido con FSL), que comparte la grilla MNI de $182\times218\times182$ v\'oxeles con el template
+JHU-ICBM-FA~\cite{mori2008} de Liu et al. A diferencia de este \'ultimo, que contiene solo FA, el HCP1065 incluye la
+direcci\'on principal de difusi\'on $\mathbf{v}_1$, lo que permite ver el color-FA $|\mathbf{v}_1|\cdot\mathrm{FA}$
+(rojo $=x$, verde $=y$, azul $=z$~\cite{pajevic1999}), la codificaci\'on con la que los neurorradi\'ologos ubican las
+fibras~\cite{marin2025}. Se eligi\'o en la reuni\'on de proyecto del 2026-11-17
+(Fig.~\ref{fig:atlas}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{atlas_candidatos.png}
+\caption{Atlas candidatos en el corte axial de las ROIs ($z=+27$\,mm, cuerpo de los ventr\'iculos laterales),
+convenci\'on radiol\'ogica. Izquierda: JHU-ICBM-FA (template de Liu et al.), solo FA. Derecha: FSL HCP1065 en
+color-FA. Contornos: ROIs de Liu et al.~\cite{liu2024} (blanco, proyecci\'on; amarillo, asociaci\'on). En el
+color-FA se ve que las ROIs de proyecci\'on caen en zona azul ($z$) y las de asociaci\'on en zona verde ($y$).}
+\label{fig:atlas}
+\end{figure}
+
+\paragraph{Registro.} Se busca la transformaci\'on af\'in $T$ (12 grados de libertad: traslaci\'on, rotaci\'on,
+escala y cizalle) que maximiza la informaci\'on mutua entre el FA del atlas $F_A$ y el FA del sujeto remuestreado,
+\begin{equation}
+\hat T=\arg\max_{T}\; \mathrm{MI}\!\left(F_A(\mathbf{x}),\,F_S\big(T(\mathbf{x})\big)\right),
+\qquad \mathrm{MI}(A,B)=\sum_{a,b}p(a,b)\log\frac{p(a,b)}{p(a)p(b)},
+\end{equation}
+con DIPY \texttt{affine\_registration}~\cite{garyfallidis2014}. La optimizaci\'on es progresiva: centro de masa
+$\to$ traslaci\'on $\to$ r\'igido $\to$ af\'in, cada etapa en una pir\'amide de tres niveles (submuestreo 4, 2 y 1;
+suavizado gaussiano $\sigma=3$, 1 y 0 v\'oxeles; 10000, 1000 y 100 iteraciones) con histogramas de 32 bins. El
+registro af\'in de 12 gdl es el de \texttt{alps.sh} (\texttt{flirt -dof 12})~\cite{liu2024,alpssh}; la m\'etrica y los
+par\'ametros son un \supuesto{} tomado del tutorial de DIPY, porque DIPY no implementa la \emph{correlation ratio} ni
+la b\'usqueda angular de $\pm90^\circ$ que usa FLIRT. No se usa registro no lineal. La Fig.~\ref{fig:registro} muestra
+el resultado.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\linewidth]{qc_registro.png}
+\caption{Paso 4 en sub-control01, sesi\'on 1: FA del sujeto llevado al atlas (gris) con el contorno
+$\mathrm{FA}=0.3$ del atlas HCP1065 (amarillo), en cortes axial, coronal y sagital a la altura de las ROIs. La
+correlaci\'on entre ambos FA es $r=0.55$ (Sec.~\ref{sec:qc}).}
+\label{fig:registro}
+\end{figure}
+
+\subsection{Paso 5: DWI al atlas y rotaci\'on de los vectores de gradiente}
+Cada uno de los 16 vol\'umenes corregidos se remuestrea en la grilla de 1\,mm del atlas con la transformaci\'on
+$\hat T$ e interpolaci\'on lineal. Al rotar la imagen hay que rotar tambi\'en la matriz $b$~\cite{leemans2009}: si no,
+los gradientes quedan expresados en los ejes del sujeto y el tensor estimado en el atlas es incorrecto. Como una
+transformaci\'on af\'in incluye escala y cizalle, se extrae su parte rotacional por descomposici\'on polar (estrategia
+\emph{finite strain}~\cite{alexander2001}):
+\begin{equation}
+\mathbf{A}=\mathbf{U}\boldsymbol{\Sigma}\mathbf{V}^{\top}\;\;(\text{SVD})
+\quad\Rightarrow\quad
+\mathbf{R}=\mathbf{U}\mathbf{V}^{\top},
+\end{equation}
+donde $\mathbf{A}$ es la parte $3\times3$ de la matriz. Los bvecs de FSL est\'an en los ejes de v\'oxel con la
+componente $x$ invertida cuando el determinante del \emph{affine} es positivo. Por eso cada vector pasa del sujeto al
+atlas como
+\begin{equation}
+\mathbf{g}^{\,\mathrm{atlas}}=\mathbf{F}_{A}\,\mathbf{R}_{A}^{\top}\,\mathbf{R}_{T}^{\top}\,\mathbf{R}_{S}\,\mathbf{F}_{S}\,\mathbf{g}^{\,\mathrm{sujeto}},
+\label{eq:bvec}
+\end{equation}
+con $\mathbf{R}_S$ y $\mathbf{R}_A$ las rotaciones de los \emph{affines} del sujeto y del atlas, $\mathbf{R}_T$ la del
+registro (que en DIPY lleva puntos del atlas al sujeto, de ah\'i la transpuesta) y $\mathbf{F}$ la inversi\'on de $x$
+cuando corresponde. La implementaci\'on se verifica con una prueba unitaria (\texttt{tests/test\_registro.py}).
+
+\paragraph{Por qu\'e importa el orden.} Considere una fibra de asociaci\'on orientada en $y$, con difusividad axial
+$\lambda_\parallel$ y radial $\lambda_\perp$. Si la cabeza est\'a girada un \'angulo $\theta$ en torno a $z$, el
+elemento diagonal medido en los ejes de la imagen es
+\begin{equation}
+\Dxx(\theta)=\lambda_\perp\cos^2\theta+\lambda_\parallel\sin^2\theta ,
+\label{eq:rotacion}
+\end{equation}
+que crece con $\theta$ y contamina el numerador de~\eqref{eq:alps} con difusividad axial. El \emph{pipeline} de
+referencia calcula el tensor en el sujeto y lleva los mapas escalares $\Dxx$, $\Dyy$, $\Dzz$ al template con
+\texttt{flirt -applyxfm}, sin reorientarlos~\cite{alpssh}: la ROI queda bien ubicada, pero $\Dxx$ sigue medido en los
+ejes de la cabeza. Aqu\'i, en cambio, el tensor se estima despu\'es de llevar el DWI al atlas, y $\Dxx$, $\Dyy$, $\Dzz$
+corresponden a los ejes $x$, $y$, $z$ del atlas para todos los sujetos. Es el mismo problema que motiva la
+reorientaci\'on de Tatekawa et al.~\cite{tatekawa2023}. El orden se acord\'o en la reuni\'on de proyecto del 2026-11-17.
+
+\subsection{Paso 6: tensor en el atlas}
+El DWI en el atlas y los bvecs rotados se convierten al formato fuente de DSI Studio (\texttt{--action=src}) y se
+reconstruye el tensor con \texttt{--action=rec --method=1} (DTI) pidiendo el tensor como salida adicional, igual que
+Mar\'in et al.\ y la tesis previa~\cite{marin2025,marin2022tesis,dsistudiodoc}. Se fija \texttt{--make\_isotropic=0}
+para que DSI Studio no remuestree a 2\,mm: los mapas deben quedar en la grilla de 1\,mm donde est\'an las ROIs. Se
+exportan FA, MD y los seis elementos del tensor; $\Dxx$, $\Dyy$, $\Dzz$ (\texttt{txx}, \texttt{tyy}, \texttt{tzz}) son
+las mismas filas que exportaron los neurorradi\'ologos. Los mapas se reordenan a la orientaci\'on del atlas y se
+verifica que su grilla coincida. Con el tensor completo se calcula el color-FA para el control visual
+(Fig.~\ref{fig:dti}); no entra en ning\'un c\'alculo.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.72\linewidth]{qc_dti.png}
+\caption{Mapas del paso 6 en sub-control01, sesi\'on 1, ya en el espacio del atlas (convenci\'on radiol\'ogica).
+Arriba: color-FA en tres cortes axiales. Abajo: $\Dxx$, $\Dyy$ y $\Dzz$ en el corte central.}
+\label{fig:dti}
+\end{figure}
+
+\subsection{Paso 7: ROIs e \'indice ALPS}
+Se usan las cuatro esferas de Liu et al.~\cite{liu2024}, de 2.5\,mm de radio (5\,mm de di\'ametro), en el corte
+$k=99$ ($z=+27$\,mm) de la grilla MNI (Tabla~\ref{tab:rois}). Una esfera incluye los v\'oxeles cuyo centro est\'a a
+$\le2.5$\,mm del centro: 81 v\'oxeles, id\'enticos v\'oxel a v\'oxel a los archivos publicados con
+\texttt{alps.sh}~\cite{alpssh} (prueba \texttt{tests/test\_rois.py}). La media de cada elemento del tensor en la ROI
+es el promedio de todos sus v\'oxeles, como \texttt{fslstats -k roi -m} en \texttt{alps.sh}. El \'indice se calcula
+por hemisferio con~\eqref{eq:alps} y se informa tambi\'en su promedio,
+$\mathrm{ALPS}=\tfrac12(\mathrm{ALPS}_L+\mathrm{ALPS}_R)$, como en Liu et al. La Fig.~\ref{fig:alps} muestra la salida
+para un sujeto.
+
+\begin{table}[htbp]
+\centering
+\caption{Centros de las ROIs en la grilla MNI de 1\,mm ($x=90-i$, $y=-126+j$, $z=-72+k$\,mm).}
+\label{tab:rois}
+\small
+\begin{tabular}{lllc}
+\toprule
+ROI & V\'oxel $(i,j,k)$ & mm $(x,y,z)$ & Fibras \\
+\midrule
+L-SCR & (116, 110, 99) & ($-26$, $-16$, $+27$) & proyecci\'on \\
+R-SCR & (64, 110, 99)  & ($+26$, $-16$, $+27$) & proyecci\'on \\
+L-SLF & (128, 110, 99) & ($-38$, $-16$, $+27$) & asociaci\'on \\
+R-SLF & (52, 110, 99)$^{*}$ & ($+38$, $-16$, $+27$) & asociaci\'on \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\footnotesize $^{*}$El art\'iculo de Liu et al.\ indica $i=51$; el generador de esferas de \texttt{alps.sh} y el
+archivo \texttt{R\_SLF.nii.gz} del repositorio usan 52, sim\'etrico con L-SLF respecto de $i=90$. Se usa 52, lo que
+usa el software publicado.
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\linewidth]{qc_alps.png}
+\caption{Salida del paso 7 en sub-control01, sesi\'on 1: color-FA del sujeto en el atlas con las cuatro ROIs.
+$\mathrm{ALPS}_L=1.87$, $\mathrm{ALPS}_R=1.80$, promedio 1.83. Las ROIs de proyecci\'on (blanco) caen sobre fibras
+azules y las de asociaci\'on (amarillo) sobre fibras verdes.}
+\label{fig:alps}
+\end{figure}
+
+\begin{algorithm}[t]
+\caption{C\'alculo del \'indice ALPS para un DWI.}
+\label{alg:pipeline}
+\small
+\begin{algorithmic}[1]
+\Require DWI $S(\mathbf{r},i)$, valores $b_i$, vectores $\mathbf{g}_i$; atlas $F_A$; esferas $\mathcal{R}$
+\Ensure $\mathrm{ALPS}_L$, $\mathrm{ALPS}_R$, $\mathrm{ALPS}$
+\State validar que haya un $b_i$ y un $\mathbf{g}_i$ por volumen y al menos un $b_0$
+\State $M\gets$ \texttt{bet2}$(S(\cdot,b_0))$;\quad $(S',\mathbf{g}')\gets$ \texttt{eddy}$(S,\mathbf{g},M)$
+\State $F_S\gets$ FA del tensor OLS de $(S',\mathbf{g}')$ en $M$
+\State $\hat T\gets\arg\max_T \mathrm{MI}(F_A, F_S\circ T)$ \Comment{af\'in 12 gdl}
+\State $\mathbf{R}\gets$ parte rotacional de $\hat T$ (descomposici\'on polar)
+\For{cada volumen $i$}
+  \State $S^{A}(\cdot,i)\gets S'(\hat T(\cdot),i)$ \Comment{interpolaci\'on lineal en la grilla de 1\,mm}
+  \State $\mathbf{g}^{A}_i\gets$ $\mathbf{g}'_i$ rotado con $\mathbf{R}$ (Ec.~\eqref{eq:bvec})
+\EndFor
+\State $\mathbf{D}^{A}\gets$ tensor de $(S^{A},\mathbf{g}^{A})$ con DSI Studio \Comment{ejes del atlas}
+\For{$h\in\{L,R\}$}
+  \State $\mathrm{ALPS}_h\gets\dfrac{\overline{D^{A}_{xx}}[\mathrm{SCR}_h]+\overline{D^{A}_{xx}}[\mathrm{SLF}_h]}
+        {\overline{D^{A}_{yy}}[\mathrm{SCR}_h]+\overline{D^{A}_{zz}}[\mathrm{SLF}_h]}$
+\EndFor
+\State \Return $\mathrm{ALPS}_L$, $\mathrm{ALPS}_R$, $\tfrac12(\mathrm{ALPS}_L+\mathrm{ALPS}_R)$
+\end{algorithmic}
+\end{algorithm}
+
+% =====================================================================================================================
+\section{Descripci\'on de la implementaci\'on}
+\label{sec:impl}
+
+El c\'odigo est\'a en Python 3.12 y orquesta tres herramientas externas: FSL (solo \texttt{bet2}, \texttt{eddy\_cpu} y
+los templates)~\cite{jenkinson2012}, DIPY 1.12.1~\cite{garyfallidis2014} y DSI Studio 2026.7.25~\cite{yeh2025}. Cada
+paso es un m\'odulo corto del paquete \texttt{alps/} que cita su fuente en el \emph{docstring}
+(Tabla~\ref{tab:modulos}). Se usa desde la l\'inea de comandos (\texttt{python -m alps}) o desde una aplicaci\'on
+Streamlit en el navegador, donde el usuario sube el DWI y descarga los resultados en un \texttt{.zip}.
+
+\begin{table}[htbp]
+\centering
+\caption{M\'odulos del paquete \texttt{alps/}.}
+\label{tab:modulos}
+\small
+\begin{tabularx}{\linewidth}{l l X}
+\toprule
+M\'odulo & Paso & Funci\'on \\
+\midrule
+\texttt{entrada.py} & 1 & DICOM $\to$ NIfTI, validaci\'on de \texttt{.bval}/\texttt{.bvec}, archivo fuente de DSI Studio \\
+\texttt{preproceso.py} & 2 & \texttt{bet2}, \texttt{eddy\_cpu}, figura QC de eddy \\
+\texttt{registro.py} & 3--5 & FA del sujeto, registro af\'in, DWI al atlas, rotaci\'on de bvecs \\
+\texttt{tensor.py} & 6 & tensor con DSI Studio, exportaci\'on de mapas, color-FA \\
+\texttt{rois.py}, \texttt{indice.py} & 7 & esferas de Liu, medias en las ROIs, Ec.~\eqref{eq:alps} \\
+\texttt{pipeline.py} & 1--7 & orquesta los pasos y escribe las salidas \\
+\texttt{calidad.py} & 2, 4, 7 & indicadores de control de calidad y sem\'aforo (Sec.~\ref{sec:qc}) \\
+\texttt{informe.py}, \texttt{salida.py} & -- & informe por sujeto, CSV, figuras QC \\
+\texttt{expertos.py} & -- & ALPS de los neurorradi\'ologos, le\'idos de sus tablas (solo para comparar) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Trazabilidad.} Cada corrida deja \texttt{fsl.log} y \texttt{dsi\_studio.log} con el comando exacto de cada
+llamada, un \texttt{alps.csv} con las ocho medias y los tres \'indices, un \texttt{calidad.json} con los indicadores
+de calidad, las figuras QC (Figs.~\ref{fig:eddy}, \ref{fig:registro}, \ref{fig:dti}, \ref{fig:alps}
+y~\ref{fig:movimiento}) y un \texttt{informe.md} que explica qu\'e hizo cada paso, en qu\'e fuente se basa y con qu\'e
+versi\'on del software se proces\'o.
+Los ALPS de los neurorradi\'ologos se leen de sus tablas identificando cada ROI por su \emph{nombre} (\texttt{p\_i},
+\texttt{a\_i}, \texttt{p\_d}, \texttt{a\_d}) y no por la posici\'on de la columna, porque DSI Studio exporta las ROIs en
+el orden en que se crearon; si falta una ROI con su nombre, ese hemisferio queda sin valor.
+
+\paragraph{Instalaci\'on y plataformas.} Un script instala en una carpeta local, sin permisos de administrador,
+micromamba, un entorno de Python y otro aparte con solo cuatro paquetes de FSL (\texttt{fsl-eddy}, \texttt{fsl-bet2},
+\texttt{fsl-data\_standard}, \texttt{fsl-data\_atlases}), m\'as DSI Studio: unos 700\,MB en vez de los varios GB de
+FSL completo. Los dos entornos van separados porque, mezclados, en macOS se cargaban dos copias de OpenMP. Corre en
+macOS (Apple Silicon o Intel) y Linux; en Windows, dentro de WSL2, porque FSL no tiene versi\'on nativa. Se prob\'o en
+un Mac con chip Apple; all\'i un sujeto tarda de 30 a 40\,min.
+
+\paragraph{Versiones y documentaci\'on.} El software se publica como versi\'on 1.0 (2026-11-29). La numeraci\'on es
+MAYOR.MENOR: sube la MAYOR si cambia el valor del ALPS para los mismos datos (m\'etodo, par\'ametros, atlas, ROIs o
+herramientas) y la MENOR si no (por ejemplo, un indicador de calidad nuevo o cambios de la aplicaci\'on). As\'i, dos
+resultados con la misma versi\'on MAYOR son comparables. El repositorio incluye un manual de usuario, un manual
+t\'ecnico, el historial de versiones y el registro de decisiones con su fuente (\texttt{docs/}).
+
+% =====================================================================================================================
+\section{Metodolog\'ia experimental y m\'etricas}
+
+Se procesaron los 50 DWI de ds001378 en un solo lote con la versi\'on 1.0 del software, uno tras otro, en un PC con
+Intel Core i5-10400 (6 n\'ucleos y 12 hilos, 2.9\,GHz) y Ubuntu en WSL2 con 12 hilos y 7\,GB de RAM asignados; eddy
+us\'o todos los n\'ucleos. El lote corri\'o del 2026-11-29 a las 16:02 al 2026-11-30 a las 12:20 ($\approx$20\,h): en
+promedio 23.9\,min por sujeto (19 a 30\,min). Las estad\'isticas se calcularon con un \emph{script} propio en
+Python (NumPy y SciPy), con el valor completo del \'indice; el ALPS se reporta con dos decimales, como Mar\'in et
+al.~\cite{marin2025}. Se consider\'o significativo $p<0.05$.
+
+\subsection{Control de calidad por sujeto}
+\label{sec:qc}
+Un n\'umero de ALPS no dice si el procesamiento sali\'o bien. Por eso, para cada DWI se calculan seis indicadores de
+tres etapas, que la aplicaci\'on muestra junto al \'indice (m\'odulo \texttt{alps/calidad.py}). Solo leen archivos que
+el \emph{pipeline} ya guarda, de modo que tambi\'en se aplican a sujetos procesados antes. La
+Tabla~\ref{tab:qc_ejemplo} da los valores de un sujeto.
+
+\paragraph{1. Movimiento (paso 2).} De los desplazamientos RMS que estima eddy para cada volumen $v$ se toma la media
+del absoluto (respecto del primer volumen) y del relativo (respecto del volumen anterior), sin el volumen de
+referencia: $\overline{\mathrm{RMS}}=\frac{1}{N-1}\sum_{v=1}^{N-1}\mathrm{RMS}_v$. eddy eval\'ua la se\~nal corte a
+corte y marca como \emph{outlier} los cortes que se apartan m\'as de 4 DE de su predicci\'on; un volumen cuenta como
+\emph{outlier} si tiene al menos un corte marcado, y se informa
+\begin{equation}
+\%\,\text{vol\'umenes \emph{outlier}}=100\cdot\frac{\#\{v:\ b_v>0,\ \exists\,s\ \text{con}\ o_{v,s}=1\}}{\#\{v:\ b_v>0\}},
+\end{equation}
+con $o_{v,s}$ el mapa de \emph{outliers} de eddy (volumen $v$, corte $s$). Son m\'etricas de movimiento y
+\emph{outliers} del control de calidad de eddy (QUAD)~\cite{bastiani2019}; no se corre \texttt{eddy\_quad} porque no
+est\'a en la instalaci\'on m\'inima (Fig.~\ref{fig:movimiento}).
+
+\paragraph{2. Registro (paso 4).} Correlaci\'on de Pearson entre el FA del sujeto llevado al atlas $F_S\circ\hat T$ y el
+FA del atlas $F_A$, en los v\'oxeles $\Omega=\{\mathbf{x}: F_A(\mathbf{x})>0.1\}$:
+\begin{equation}
+r=\frac{\sum_{\Omega}(F_S\circ\hat T-\overline{F_S\circ\hat T})(F_A-\overline{F_A})}
+{\sqrt{\sum_{\Omega}(F_S\circ\hat T-\overline{F_S\circ\hat T})^2\,\sum_{\Omega}(F_A-\overline{F_A})^2}} .
+\end{equation}
+DSI Studio informa esta misma correlaci\'on con el template como bondad de ajuste de su registro~\cite{dsistudioreg},
+sin fijar un umbral. Se prefiri\'o a la informaci\'on mutua final de DIPY, que no tiene una escala interpretable. Se
+acompa\~na de la figura con el contorno del atlas (Fig.~\ref{fig:registro}).
+
+\paragraph{3. ROIs (paso 7).} En cada esfera se calcula el autovector principal $\mathbf{v}_1$ del tensor en el atlas y
+el porcentaje de v\'oxeles cuya componente dominante, $\arg\max_k|v_{1,k}|$, es la que supone el \'indice: $z$ en
+proyecci\'on (SCR) e $y$ en asociaci\'on (SLF)~\cite{taoka2017}. Es la versi\'on num\'erica del criterio visual de los
+neurorradi\'ologos, que ubican las ROIs donde el color-FA es azul y verde~\cite{marin2025}. Se informa tambi\'en el FA
+medio de cada ROI. El sem\'aforo usa la peor de las cuatro ROIs.
+
+\paragraph{Sem\'aforo (\supuesto).} No hay umbrales publicados para estos datos (1.5\,T, 15 direcciones). Cada
+indicador se marca en amarillo si sale de la media $\pm2$\,DE de los 16 controles de la sesi\'on 1 de ds001378, y en rojo
+si sale de $\pm3$\,DE, solo hacia el lado malo (m\'as movimiento u \emph{outliers}; menor $r$, menor porcentaje en el
+eje esperado o menor FA). Los umbrales est\'an en \texttt{alps/umbrales\_qc.json} y se recalculan con los controles
+procesados.
+
+\begin{table}[htbp]
+\centering
+\caption{Indicadores de control de calidad de sub-control01, sesi\'on 1.}
+\label{tab:qc_ejemplo}
+\small
+\begin{tabular}{llc}
+\toprule
+Etapa & Indicador & Valor \\
+\midrule
+Movimiento & RMS absoluto / relativo medio & 0.41 / 0.20\,mm \\
+           & Vol\'umenes \emph{outlier} & 6.67\,\% (1 de 15: volumen 3) \\
+Registro   & Correlaci\'on FA sujeto--atlas & $r=0.55$ \\
+ROIs       & $\mathbf{v}_1$ en el eje esperado (L-SCR, R-SCR, L-SLF, R-SLF) & 100, 100, 97.5, 98.8\,\% \\
+           & FA medio (L-SCR, R-SCR, L-SLF, R-SLF) & 0.46, 0.48, 0.50, 0.47 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.7\linewidth]{qc_movimiento.png}
+\caption{Indicador de movimiento de sub-control01, sesi\'on 1. Arriba: desplazamiento RMS absoluto y relativo por
+volumen estimado por eddy. Abajo: vol\'umenes \emph{outlier}; solo el volumen 3, por uno de sus cortes.}
+\label{fig:movimiento}
+\end{figure}
+
+\subsection{Concordancia entre sesiones}
+Se compar\'o el ALPS bilateral de la sesi\'on 1 con el de la sesi\'on 2 en los 25 sujetos, y por separado en controles
+y pacientes. No es un test-retest: seg\'un \texttt{participants.tsv}, las sesiones est\'an separadas por 1.6 a 4.6
+a\~nos (mediana 3.8), y en ese plazo el \'indice puede cambiar con la edad~\cite{marin2025}. La concordancia se midi\'o
+con el ICC de dos v\'ias, efectos aleatorios, acuerdo absoluto y medida \'unica, ICC$(A,1)$~\cite{mcgraw1996}
+(equivalente al ICC(2,1) de Shrout y Fleiss~\cite{shrout1979}), la misma forma que us\'o Mar\'in et
+al.~\cite{marin2025}:
+\begin{equation}
+\mathrm{ICC}(A,1)=\frac{MS_R-MS_E}{MS_R+(k-1)MS_E+\frac{k}{n}\left(MS_C-MS_E\right)},
+\end{equation}
+con $MS_R$, $MS_C$ y $MS_E$ los cuadrados medios de sujetos, de condiciones (sesiones o m\'etodos) y residual, $n$
+sujetos y $k$ condiciones. El IC del 95\,\% se calcul\'o con las f\'ormulas de McGraw y Wong~\cite{mcgraw1996}; la
+implementaci\'on se valid\'o con el ejemplo num\'erico de Shrout y Fleiss~\cite{shrout1979} (ICC $=0.29$ [0.02;
+0.76]). Se interpret\'o seg\'un Koo y Li~\cite{koo2016}: $<0.5$ pobre, 0.5--0.75 moderado, 0.75--0.9 bueno y $>0.9$
+excelente. Se complement\'o con el an\'alisis de Bland-Altman~\cite{bland1986}, como Liu et al.~\cite{liu2024}: sesgo
+$\bar d=\operatorname{mean}(d_j)$ y l\'imites de acuerdo $\bar d\pm1.96\,s_d$, con $d_j$ la diferencia entre
+sesiones del sujeto $j$.
+
+\subsection{Atlas frente a los neurorradi\'ologos}
+En los 16 controles de la sesi\'on 1 se compar\'o el ALPS del \emph{pipeline} con el de los cuatro
+neurorradi\'ologos. La unidad de an\'alisis es el hemisferio (16 sujetos $\times$ 2), como en el \emph{script}
+\texttt{read\_alps.m} de Mar\'in et al. Un hemisferio queda fuera para un experto si falta alguna de sus dos ROIs
+identificadas por nombre (Sec.~\ref{sec:impl}); por eso el $n$ var\'ia entre expertos. Se calcul\'o: (i) el ICC$(A,1)$ entre los
+cuatro expertos en los hemisferios que los cuatro midieron, para comprobar que se reproduce el 0.34 de Mar\'in et
+al.; (ii) el ICC$(A,1)$ del atlas contra cada experto; y (iii) el ICC$(A,1)$ y el Bland-Altman del atlas contra el
+promedio de los expertos disponibles en cada hemisferio. Ambas mediciones difieren no solo en las ROIs: los expertos
+usaron el tensor de DSI Studio en el espacio nativo con el preprocesamiento de 2022, y el \emph{pipeline} usa su
+propio tensor en el atlas.
+
+\subsection{Controles frente a pacientes con SCA2}
+Se compar\'o el ALPS bilateral de los 16 controles con el de los 9 pacientes en cada sesi\'on por separado, con la
+prueba U de Mann-Whitney bilateral~\cite{mann1947}, no param\'etrica por el tama\~no de los grupos. La elecci\'on de la
+prueba es un \supuesto{}: no hay una fuente del \'area para este conjunto de datos.
+
+\subsection{Reproducibilidad computacional}
+Un mismo DWI (sub-control01, sesi\'on 1) se proces\'o varias veces en tres computadores (un PC fijo y un notebook con
+Linux, y un Mac Apple Silicon), y otra vez en el lote, para separar la variabilidad del procesamiento de la
+variabilidad biol\'ogica.
+
+% =====================================================================================================================
+\section{Resultados}
+
+\subsection{Procesamiento y control de calidad}
+Los 50 DWI se procesaron sin errores y sin intervenci\'on manual. La Tabla~\ref{tab:qc} muestra los umbrales del
+sem\'aforo, obtenidos de los 16 controles de la sesi\'on 1, y cu\'antos DWI quedaron en amarillo o rojo en cada
+indicador. En total, 23 de los 50 DWI tuvieron al menos un indicador en amarillo o rojo: 16 de los 18 de pacientes y 7
+de los 32 de controles. En los pacientes domin\'o el movimiento: los 14 rojos de movimiento relativo son todos de
+pacientes con SCA2, y en 7 DWI de pacientes tambi\'en hubo m\'as vol\'umenes \emph{outlier} de lo esperado. Entre los
+controles destaca sub-control03, marcado en ambas sesiones por el registro ($r$) y por la orientaci\'on en las ROIs; tiene
+adem\'as uno de los ALPS m\'as bajos entre los controles (1.19 y 1.24; solo sub-control16 da menos). Los otros controles marcados
+fueron sub-control04 (sesi\'on 1, movimiento), sub-control08 (sesi\'on 1, vol\'umenes \emph{outlier}), sub-control11
+(sesi\'on 2, movimiento relativo), sub-control15 (sesi\'on 2, orientaci\'on en una ROI) y sub-control16 (sesi\'on 2,
+registro). Ning\'un DWI se excluy\'o de los an\'alisis por el sem\'aforo.
+
+\begin{table}[htbp]
+\centering
+\caption{Sem\'aforo de calidad en los 50 DWI. Media $\pm$ DE en los 16 controles de la sesi\'on 1, umbrales
+(media $\pm$ 2 y 3 DE hacia el lado malo) y n\'umero de DWI en amarillo y en rojo.}
+\label{tab:qc}
+\small
+\begin{tabular}{lcccc}
+\toprule
+Indicador & Controles ses-01 & Amarillo / rojo si & \multicolumn{2}{c}{DWI (de 50)} \\
+ & media $\pm$ DE & & amarillo & rojo \\
+\midrule
+RMS absoluto medio (mm) & $0.66\pm0.62$ & $>1.89$ / $>2.51$ & 3 & 2 \\
+RMS relativo medio (mm) & $0.23\pm0.07$ & $>0.37$ / $>0.44$ & 1 & 14 \\
+Vol\'umenes \emph{outlier} (\%) & $9.2\pm4.8$ & $>18.8$ / $>23.5$ & 2 & 7 \\
+Correlaci\'on FA sujeto--atlas & $0.53\pm0.06$ & $<0.41$ / $<0.36$ & 5 & 3 \\
+$\mathbf{v}_1$ en el eje esperado, peor ROI (\%) & $88.7\pm21.9$ & $<44.9$ / $<23.0$ & 2 & 3 \\
+FA medio, peor ROI & $0.40\pm0.09$ & $<0.22$ / $<0.13$ & 1 & 1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Valores del \'indice}
+La Tabla~\ref{tab:alps} resume el \'indice por grupo, sesi\'on y hemisferio. En los controles de la sesi\'on 1, el ALPS
+bilateral fue $1.63\pm0.25$ (rango 1.16--2.11), y en los pacientes $1.48\pm0.18$ (rango 1.29--1.78), con edades
+similares (Sec.~\ref{sec:datos}). En los cuatro grupos la sesi\'on 2 dio valores menores que la sesi\'on 1, y el
+hemisferio izquierdo, valores mayores que el derecho. Los valores del atlas en los controles son m\'as altos que los de
+Mar\'in et al.\ con ROIs manuales sobre los mismos datos.
+
+\begin{table}[htbp]
+\centering
+\caption{\'Indice ALPS por grupo, sesi\'on y hemisferio (media $\pm$ DE). ALPS es el promedio de ambos hemisferios.}
+\label{tab:alps}
+\small
+\begin{tabular}{llccc}
+\toprule
+Grupo & Sesi\'on & ALPS$_L$ & ALPS$_R$ & ALPS \\
+\midrule
+Controles ($n=16$) & 1 & $1.70\pm0.29$ & $1.56\pm0.24$ & $1.63\pm0.25$ \\
+Controles ($n=16$) & 2 & $1.66\pm0.31$ & $1.45\pm0.22$ & $1.55\pm0.24$ \\
+SCA2 ($n=9$) & 1 & $1.55\pm0.25$ & $1.41\pm0.14$ & $1.48\pm0.18$ \\
+SCA2 ($n=9$) & 2 & $1.45\pm0.19$ & $1.33\pm0.17$ & $1.39\pm0.16$ \\
+\midrule
+\multicolumn{2}{l}{Mar\'in et al.~\cite{marin2025}, controles, sesi\'on 1} & $1.53\pm0.18$ & $1.52\pm0.19$ & -- \\
+\multicolumn{2}{l}{Mar\'in et al.~\cite{marin2025}, controles, sesi\'on 2} & $1.50\pm0.23$ & $1.43\pm0.14$ & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Concordancia entre sesiones y con los neurorradi\'ologos}
+La Tabla~\ref{tab:icc} y la Fig.~\ref{fig:ba} resumen la concordancia. Entre sesiones, el ICC fue bueno en el conjunto
+(0.82 [0.51; 0.93]) y en los controles (0.84), y moderado en los pacientes (0.70), con intervalos amplios por el
+tama\~no de la muestra. El sesgo fue positivo en los tres casos ($+0.08$ a $+0.09$): la sesi\'on 1, adquirida a\~nos
+antes, dio en promedio un ALPS mayor.
+
+Entre los cuatro neurorradi\'ologos, en los 17 hemisferios que los cuatro midieron, el ICC fue 0.32 [0.09; 0.61], pobre
+y coherente con el 0.34 de Mar\'in et al. El atlas concord\'o con cada experto entre 0.08 (PC) y 0.49 (BO), y con el
+promedio de los expertos 0.44 [$-0.05$; 0.73]. El atlas dio valores sistem\'aticamente m\'as altos: $1.63\pm0.27$ frente
+a $1.40\pm0.24$ del promedio de expertos por hemisferio, con un sesgo de $+0.23$ y l\'imites de acuerdo de $-0.20$ a
+$+0.67$. Los expertos, por separado, promediaron entre $1.32\pm0.35$ (PC) y $1.45\pm0.30$ (RR).
+
+\begin{table}[htbp]
+\centering
+\caption{Concordancia del ALPS. IC: intervalo de confianza del 95\,\%. LdA: l\'imites de acuerdo de Bland-Altman.
+Entre sesiones la unidad es el sujeto (ALPS bilateral); frente a los neurorradi\'ologos, el hemisferio.}
+\label{tab:icc}
+\small
+\begin{tabular}{lcccc}
+\toprule
+Comparaci\'on & $n$ & ICC$(A,1)$ [IC 95\,\%] & Sesgo & LdA \\
+\midrule
+Sesi\'on 1 vs.\ 2, todos & 25 & 0.82 [0.51; 0.93] & $+0.08$ & $-0.15$ a $+0.31$ \\
+Sesi\'on 1 vs.\ 2, controles & 16 & 0.84 [0.53; 0.94] & $+0.08$ & $-0.17$ a $+0.32$ \\
+Sesi\'on 1 vs.\ 2, SCA2 & 9 & 0.70 [0.11; 0.92] & $+0.09$ & $-0.13$ a $+0.31$ \\
+\midrule
+Entre los 4 neurorradi\'ologos & 17 & 0.32 [0.09; 0.61] & -- & -- \\
+Atlas vs.\ BO & 31 & 0.49 [0.10; 0.73] & -- & -- \\
+Atlas vs.\ FT & 32 & 0.34 [$-0.06$; 0.64] & -- & -- \\
+Atlas vs.\ PC & 18 & 0.08 [$-0.20$; 0.43] & -- & -- \\
+Atlas vs.\ RR & 30 & 0.46 [0.09; 0.71] & -- & -- \\
+Atlas vs.\ promedio de expertos & 32 & 0.44 [$-0.05$; 0.73] & $+0.23$ & $-0.20$ a $+0.67$ \\
+\midrule
+Entre los 4 expertos, Mar\'in et al.~\cite{marin2025} & 16 & 0.34 & -- & -- \\
+Test-retest, Liu et al.~\cite{liu2024} & -- & 0.89--0.95 & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{0.49\linewidth}\centering
+\includegraphics[width=\linewidth]{ba_sesiones_todos.png}\\[-2pt]
+{\small (a)}
+\end{minipage}\hfill
+\begin{minipage}{0.49\linewidth}\centering
+\includegraphics[width=\linewidth]{ba_atlas_expertos.png}\\[-2pt]
+{\small (b)}
+\end{minipage}
+\caption{Bland-Altman. (a) Sesi\'on 1 vs.\ sesi\'on 2 en los 25 sujetos: la mayor\'ia de las diferencias son
+positivas (sesgo $+0.08$). (b) Atlas vs.\ promedio de los neurorradi\'ologos en 32 hemisferios: el atlas da valores
+m\'as altos en casi todos los hemisferios (sesgo $+0.23$). L\'inea continua: sesgo; l\'ineas discontinuas: l\'imites de
+acuerdo ($\pm1.96$ DE).}
+\label{fig:ba}
+\end{figure}
+
+\subsection{Controles frente a SCA2}
+Los pacientes tuvieron un ALPS menor que los controles en ambas sesiones (Fig.~\ref{fig:grupos}), pero la diferencia
+no fue significativa: en la sesi\'on 1, medianas 1.67 vs.\ 1.44, $U=99$, $p=0.134$; en la sesi\'on 2, 1.57 vs.\ 1.46,
+$U=104$, $p=0.075$.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.42\linewidth]{grupos.png}
+\caption{ALPS bilateral en controles ($n=16$) y pacientes con SCA2 ($n=9$), por sesi\'on. Prueba U de Mann-Whitney:
+$p=0.134$ (sesi\'on 1) y $p=0.075$ (sesi\'on 2).}
+\label{fig:grupos}
+\end{figure}
+
+\subsection{Reproducibilidad computacional}
+La Tabla~\ref{tab:corridas} resume las corridas de sub-control01, sesi\'on 1. El ALPS vari\'o entre 1.83 y 1.86
+($\approx\pm1$\,\%); en el lote dio 1.86, dentro de ese rango. La diferencia nace en eddy, que no es determinista:
+corrido dos veces en la misma m\'aquina con los mismos datos y 12 hilos, sus par\'ametros de movimiento difirieron hasta
+0.027\,mm y la imagen corregida un 0.17\,\%. El registro af\'in s\'i es determinista en una misma m\'aquina (mismo FA
+$\to$ misma matriz), pero amplifica esa peque\~na diferencia: con el FA de cada corrida, las ROIs del PC fijo y del
+notebook quedaron a 0.3--0.5\,mm entre s\'i, mientras que con el mismo FA esas dos m\'aquinas Linux coinciden
+($\le0.05$\,mm). En macOS, adem\'as, el registro converge distinto con el mismo FA: las ROIs quedan a 1.0--1.35\,mm de
+las de Linux, medio v\'oxel del DWI original. La causa probable, no verificada, es el redondeo de las librer\'ias
+num\'ericas.
+
+\begin{table}[htbp]
+\centering
+\caption{ALPS de sub-control01, sesi\'on 1, en distintas corridas y computadores.}
+\label{tab:corridas}
+\small
+\begin{tabular}{llc}
+\toprule
+Corrida & Sistema & ALPS \\
+\midrule
+PC fijo & Linux & 1.83 (L 1.87, R 1.80) \\
+Notebook, corrida 1 & Linux & 1.83 \\
+Notebook, corrida 2 & Linux & 1.85 \\
+Mac Apple Silicon & macOS & 1.86 \\
+Lote de los 50 DWI (versi\'on 1.0), PC fijo & Linux (WSL2) & 1.86 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =====================================================================================================================
+\section{An\'alisis cr\'itico}
+
+\paragraph{Consistencia entre sesiones.} Con ROIs fijas en el atlas, el \'indice fue consistente entre dos sesiones
+separadas por a\~nos (ICC 0.82), en el rango bueno de Koo y Li, aunque por debajo del test-retest de Liu et
+al.\ (0.89--0.95). No es una medida de repetibilidad pura: el sesgo positivo ($+0.08$) indica que la sesi\'on
+posterior da valores menores, lo que es compatible con la disminuci\'on del ALPS con la edad que observaron Mar\'in et
+al.\ en estos mismos controles; sus promedios con ROIs manuales tambi\'en son menores en la sesi\'on 2, aunque sin
+diferencia significativa (Tabla~\ref{tab:alps}). Con estos datos no se puede separar
+el cambio biol\'ogico del error de medici\'on.
+
+\paragraph{Concordancia con los neurorradi\'ologos.} Se reprodujo la baja concordancia entre expertos (0.32 frente a
+0.34), lo que valida la lectura de sus tablas. El atlas no concuerda mejor con cada experto que los expertos entre s\'i
+(0.08--0.49), y su escala es distinta: da en promedio 0.23 m\'as. Por lo tanto, un ALPS del \emph{pipeline} no se puede
+comparar con valores obtenidos con ROIs manuales, ni con valores de referencia publicados con otro m\'etodo; solo con
+otros resultados de la misma versi\'on MAYOR del software. Hay varias causas posibles del sesgo, ninguna verificada:
+las ROIs son esferas de 81\,mm$^3$ en una posici\'on fija, frente a rect\'angulos de 48\,mm$^3$ que cada experto ubic\'o
+donde el color era m\'as intenso; el tensor se estim\'o en el atlas y no en el espacio nativo; y el preprocesamiento
+difiere (eddy sin \emph{slice-to-volume} ni reemplazo de \emph{outliers}, frente a DSI Studio de 2022). El ICC por
+experto tambi\'en var\'ia con el $n$: PC, con solo 18 hemisferios v\'alidos, es el m\'as bajo. Que el atlas sea m\'as
+consistente entre sesiones (0.82) que los expertos entre s\'i (0.32) no prueba que sea m\'as \emph{exacto}: no hay una
+verdad de referencia del \'indice.
+
+\paragraph{Controles frente a pacientes.} El ALPS fue menor en los pacientes con SCA2, en la direcci\'on de un menor
+\'indice en la enfermedad, pero sin diferencia significativa con 9 pacientes. Es coherente con Mascalchi et
+al.~\cite{mascalchi2018}, que en este mismo conjunto encontraron las diferencias de DTI confinadas al tronco y el
+cerebelo en la primera sesi\'on, lejos del corte supratentorial de las ROIs. Adem\'as, 16 de los 18 DWI de pacientes se
+marcaron por movimiento; el movimiento puede afectar el tensor, de modo que parte de la diferencia podr\'ia no ser
+biol\'ogica.
+
+\paragraph{Qu\'e cambia el \emph{pipeline}.} La propuesta reemplaza dos decisiones manuales del usuario (el corte y la
+posici\'on de las ROIs) por un registro al atlas y ROIs fijas. El resultado deja de depender de qui\'en mide, pero pasa
+a depender del registro: un error de registro desplaza las cuatro ROIs a la vez. Por eso la aplicaci\'on informa
+indicadores de calce y de ubicaci\'on de las ROIs, y no solo el n\'umero. sub-control03 muestra su utilidad: el
+sem\'aforo lo marc\'o en ambas sesiones por registro y orientaci\'on en las ROIs, y tiene uno de los ALPS m\'as bajos entre los controles: antes de interpretar ese valor
+conviene revisar el registro de ese sujeto.
+Adem\'as, al estimar el tensor en el atlas, el \'indice queda definido en los mismos ejes para todos los sujetos, lo que
+evita el sesgo de la Ec.~\eqref{eq:rotacion} cuando la cabeza viene girada.
+
+\paragraph{Reproducibilidad computacional frente a biol\'ogica.} La variaci\'on de $\approx\pm1$\,\% (unos 0.02--0.03
+unidades) entre corridas es un piso: ning\'un cambio menor que ese puede atribuirse al sujeto. Es mucho menor que la
+dispersi\'on entre evaluadores reportada a 1.5\,T (coeficientes de variaci\'on de 17--28\,\%~\cite{marin2025}) y que
+los l\'imites de acuerdo entre sesiones ($\pm0.23$ en torno al sesgo).
+
+\paragraph{Sobre el sem\'aforo.} Los umbrales salen de los mismos 16 controles de la sesi\'on 1, de modo que en ese
+grupo casi nadie queda marcado por construcci\'on, y con 16 sujetos la media y la DE son inestables: una sola
+adquisici\'on at\'ipica ensancha la DE (p.\ ej., $\mathbf{v}_1$ en el eje esperado, $88.7\pm21.9$\,\%). En cambio, la
+DE del movimiento relativo es peque\~na ($0.07$\,mm), y por eso casi todos los pacientes quedan en rojo. Los umbrales
+sirven para se\~nalar casos que revisar, no para excluirlos.
+
+\paragraph{Limitaciones.}
+\begin{itemize}
+\item \textbf{Sin test-retest real.} Las sesiones est\'an separadas por 1.6 a 4.6 a\~nos, y el ALPS cambia con la
+edad~\cite{marin2025}: la concordancia entre sesiones mezcla error de medici\'on y cambio biol\'ogico.
+\item \textbf{Resoluci\'on.} Las ROIs son esferas de 81\,mm$^3$ en una grilla de 1\,mm, pero el DWI original tiene
+v\'oxeles de 12\,mm$^3$: cada ROI abarca el equivalente de unos 7 v\'oxeles adquiridos, y la interpolaci\'on lineal al
+atlas no agrega informaci\'on. El efecto de volumen parcial entre fibras de proyecci\'on y de asociaci\'on, separadas
+por $\sim$12\,mm, es posible.
+\item \textbf{Registro solo af\'in.} No corrige diferencias anat\'omicas locales, por ejemplo ventr\'iculos dilatados
+con la edad; el registro no lineal qued\'o fuera de alcance. La m\'etrica y los par\'ametros del registro son un
+\supuesto{}, y en macOS el registro converge $\sim$1\,mm distinto que en Linux.
+\item \textbf{Atlas de 3\,T y adultos j\'ovenes.} El HCP1065 proviene de otra poblaci\'on y otro equipo; las ROIs de
+Liu se definieron sobre el template JHU, no por neurorradi\'ologos sobre el HCP1065. Dibujar las ROIs sobre el atlas
+con los neurorradi\'ologos sigue pendiente.
+\item \textbf{Preprocesamiento.} Sin TOPUP (no hay fase inversa), con la fase y el \emph{readout} de eddy como
+\supuesto{} y con eddy en sus valores por defecto: sin reemplazo de los datos \emph{outlier} ni correcci\'on
+\emph{slice-to-volume}, aunque Mar\'in et al.\ describen ambas; con 15 direcciones la gu\'ia de eddy sugiere considerar
+\texttt{--slm=linear}.
+\item \textbf{Conflicto en una coordenada.} La ROI R-SLF usa $i=52$ (software) y no $i=51$ (art\'iculo de Liu).
+\item \textbf{Comparaci\'on con los expertos.} Sus valores vienen de otro tensor (espacio nativo, DSI Studio de 2022),
+de modo que la diferencia mezcla ROIs y procesamiento.
+\item \textbf{Sem\'aforo y prueba de grupos.} Los umbrales del sem\'aforo y la elecci\'on de Mann-Whitney son
+\supuesto{}s; los umbrales se derivan de los mismos controles que luego se eval\'uan.
+\item \textbf{Muestra.} 25 sujetos y un solo equipo; no se evalu\'o en pacientes con anatom\'ia alterada (p.\ ej.\
+gliomas), donde un atlas puede no ser adecuado~\cite{marin2025}.
+\end{itemize}
+
+% =====================================================================================================================
+\section{Conclusiones y trabajo futuro}
+
+Se implement\'o un \emph{pipeline} autom\'atico y trazable para el \'indice DTI-ALPS en MRI cl\'inica de 1.5\,T que no
+requiere decisiones manuales: corrige corrientes de Foucault y movimiento, registra al atlas FSL HCP1065, lleva el DWI
+al atlas rotando los vectores de gradiente y estima el tensor en los ejes del atlas antes de medir en ROIs fijas. Corre
+en macOS y Linux con una instalaci\'on m\'inima, procesa un conjunto completo sin intervenci\'on y su variaci\'on
+computacional es de $\approx\pm1$\,\%. En ds001378, el \'indice fue consistente entre sesiones separadas por a\~nos (ICC
+0.82), mientras que cuatro neurorradi\'ologos midiendo los mismos controles concordaron en grado pobre (0.32). Sin
+embargo, el \'indice del atlas concuerda poco con el de los expertos y es en promedio 0.23 m\'as alto, de modo que sus
+valores no son intercambiables con los de ROIs manuales. Con 9 pacientes no se detect\'o una diferencia significativa
+entre controles y SCA2.
+
+Como trabajo futuro: (i) un test-retest real, con dos adquisiciones el mismo d\'ia; (ii) que los neurorradi\'ologos
+dibujen las ROIs una vez sobre el atlas, en vez de una vez por sujeto, y medir cu\'anto de la diferencia con los expertos
+se debe a la ubicaci\'on de las ROIs y cu\'anto al procesamiento; (iii) evaluar el registro no lineal y las opciones de
+eddy (\texttt{--repol}, \texttt{--slm=linear}, \emph{slice-to-volume}); (iv) validar con DICOM cl\'inicos del
+hospital y en pacientes con glioma, donde la comparaci\'on entre hemisferios es de inter\'es~\cite{marin2025}; y (v)
+publicar el c\'odigo en un repositorio abierto.
+
+\bibliographystyle{unsrturl}
+\bibliography{referencias}
+
+\end{document}

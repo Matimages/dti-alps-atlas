@@ -28,3 +28,10 @@ Thumbs.db
 
 # Herramientas instaladas por app/instalar.sh (micromamba, entorno con FSL, DSI Studio)
 herramientas/
+
+# Intermedios de LaTeX (report/)
+*.aux
+*.bbl
+*.blg
+*.log
+*.out

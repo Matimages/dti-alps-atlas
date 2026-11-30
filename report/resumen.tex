@@ -1,0 +1,127 @@
+% Resumen de 1-2 páginas para los compañeros de BME423 (presentación del jueves 2026-12-03).
+\documentclass[10pt,a4paper]{article}
+
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+\fi
+\usepackage[spanish,es-noshorthands,es-nodecimaldot]{babel}
+\usepackage[margin=1.8cm]{geometry}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figuras/}}
+\setlist{nosep,leftmargin=1.3em}
+\setlength{\parskip}{0.35em}
+\setlength{\parindent}{0pt}
+\DeclareRobustCommand{\pendiente}[1]{\textcolor{red}{\textbf{[PENDIENTE:} #1\textbf{]}}}
+
+\begin{document}
+
+\begin{center}
+{\large\textbf{\'Indice DTI-ALPS con un atlas est\'andar en MRI cl\'inica de 1.5\,T}}\\[2pt]
+Mat\'ias Ruiz-Tagle Schiattino \,--\, Ingenier\'ia Civil Biom\'edica, UV \,--\, BME423, presentaci\'on del jueves 3 de
+diciembre de 2026\\
+{\small Tema propuesto y coguiado por la prof.\ St\'eren Chabert}
+\end{center}
+
+\textbf{El problema en una frase.} El \'indice ALPS mide si el agua difunde m\'as de lo esperado en la direcci\'on de
+los espacios perivasculares (v\'ia de ``limpieza'' del cerebro, el sistema glinf\'atico), pero hoy depende de que un
+neurorradi\'ologo dibuje a mano cuatro regiones de inter\'es (ROIs) en cada paciente, y a 1.5\,T cuatro especialistas
+midiendo a las mismas 16 personas apenas concordaron (ICC $=0.34$; Mar\'in et al.\ 2025). Este proyecto reemplaza esa
+decisi\'on manual por un registro a un atlas est\'andar.
+
+\textbf{El \'indice.} En un corte axial a la altura de los ventr\'iculos laterales hay dos haces de fibras: de
+proyecci\'on (verticales, eje $z$) y de asociaci\'on (antero-posteriores, eje $y$). Los espacios perivasculares los
+cruzan en el eje $x$ (derecha-izquierda). Con el tensor de difusi\'on $\mathbf D$ (matriz $3\times3$ por v\'oxel):
+\[
+\mathrm{ALPS}=\frac{\operatorname{mean}(D_{xx,\mathrm{proy}},\,D_{xx,\mathrm{asoc}})}{\operatorname{mean}(D_{yy,\mathrm{proy}},\,D_{zz,\mathrm{asoc}})}
+\qquad(\text{Taoka et al.\ 2017}).
+\]
+Un valor cercano a 1 indica poca difusi\'on preferente en $x$. Ojo: $D_{xx}$ depende de los \emph{ejes} en que se
+mide, as\'i que si la cabeza viene girada el \'indice cambia.
+
+\textbf{Datos.} OpenNeuro ds001378: Philips 1.5\,T, $b=1000$\,s/mm$^2$, 15 direcciones + 1 imagen sin difusi\'on,
+v\'oxel $2\times2\times3$\,mm. 16 controles y 9 pacientes con ataxia espinocerebelosa tipo 2 (SCA2), dos sesiones
+separadas por 1.6 a 4.6 a\~nos: 50 adquisiciones. Para los 16 controles (sesi\'on 1) tenemos las ROIs de los 4
+neurorradi\'ologos de Mar\'in et al.
+
+\textbf{La soluci\'on: un \emph{pipeline} de 7 pasos} (Python; FSL, DIPY y DSI Studio):
+\begin{enumerate}
+\item \textbf{Entrada:} DICOM o NIfTI con sus archivos de valores $b$ y direcciones (sin ellos no hay tensor).
+\item \textbf{Correcci\'on de corrientes de Foucault y movimiento} con FSL \texttt{eddy}; tambi\'en rota las
+direcciones del gradiente seg\'un el movimiento. Sin \emph{denoising}: a 1.5\,T la se\~nal es baja y podr\'ia borrar
+informaci\'on.
+\item \textbf{FA del sujeto} (anisotrop\'ia fraccional), solo para guiar el registro.
+\item \textbf{Registro af\'in de 12 grados de libertad} del FA del sujeto al FA del atlas FSL HCP1065 (1\,mm, espacio
+MNI), maximizando la informaci\'on mutua.
+\item \textbf{DWI al atlas:} los 16 vol\'umenes se remuestrean a la grilla de 1\,mm (interpolaci\'on lineal) y las
+direcciones del gradiente se rotan con la parte rotacional de la matriz af\'in (descomposici\'on polar,
+$\mathbf A=\mathbf U\boldsymbol\Sigma\mathbf V^\top\Rightarrow\mathbf R=\mathbf U\mathbf V^\top$).
+\item \textbf{Tensor en el atlas} con DSI Studio: $D_{xx}$, $D_{yy}$, $D_{zz}$ quedan en los ejes del atlas, iguales
+para todos los sujetos.
+\item \textbf{\'Indice ALPS} en cuatro esferas fijas de 2.5\,mm de radio (Liu et al.\ 2024): proyecci\'on y
+asociaci\'on, en cada hemisferio.
+\end{enumerate}
+
+\textbf{Lo nuevo frente al \emph{pipeline} de referencia (Liu et al.\ 2024).} Liu calcula el tensor en el espacio del
+sujeto y despu\'es lleva los mapas $D_{xx}$, $D_{yy}$, $D_{zz}$ al atlas \emph{sin reorientarlos}: la ROI queda bien
+ubicada, pero $D_{xx}$ sigue medido en los ejes de la cabeza. Aqu\'i se hace al rev\'es: primero se lleva la imagen al
+atlas (rotando la matriz $b$) y despu\'es se estima el tensor.
+
+\begin{center}
+\includegraphics[width=0.62\linewidth]{qc_alps.png}\\[-2pt]
+{\small Salida para un control: color-FA en el atlas (azul $=z$, verde $=y$, rojo $=x$) con las 4 ROIs; ALPS $=1.83$.}
+\end{center}
+
+\textbf{C\'omo se eval\'ua.}
+\begin{itemize}
+\item \textbf{Control de calidad por sujeto:} movimiento estimado por eddy (RMS medio y \% de vol\'umenes
+\emph{outlier}); calce del registro (correlaci\'on entre el FA del sujeto y el del atlas); en cada ROI, \% de v\'oxeles
+con la fibra en la direcci\'on esperada y FA medio. Un sem\'aforo marca amarillo o rojo lo que se aleja m\'as de 2 o 3
+desviaciones est\'andar de los controles (umbral emp\'irico, supuesto).
+\item \textbf{Concordancia entre sesiones} (sesi\'on 1 vs.\ 2): ICC de acuerdo absoluto y Bland-Altman. No es un
+test-retest, porque entre sesiones pasan a\~nos.
+\item \textbf{Atlas vs.\ los 4 neurorradi\'ologos} (16 controles, por hemisferio): ICC y Bland-Altman.
+\item \textbf{Controles vs.\ SCA2}: prueba U de Mann-Whitney.
+\item \textbf{Reproducibilidad computacional:} el mismo DWI procesado varias veces.
+\end{itemize}
+
+\textbf{Resultados principales} (ALPS con 2 decimales, como Mar\'in et al.):
+\begin{itemize}
+\item Los 50 DWI se procesaron sin intervenci\'on manual. ALPS en controles $1.63\pm0.25$ y en SCA2 $1.48\pm0.18$
+(sesi\'on 1).
+\item \textbf{Entre sesiones:} ICC $=0.82$ [IC 95\,\% 0.51; 0.93], bueno; la sesi\'on posterior da en promedio 0.08
+menos, compatible con el efecto de la edad.
+\item \textbf{Expertos:} entre los 4 neurorradi\'ologos, ICC $=0.32$ (se reproduce el 0.34 publicado). Atlas vs.\ cada
+experto, ICC 0.08--0.49; el atlas da en promedio 0.23 m\'as. Sus valores no son intercambiables con los de ROIs
+manuales.
+\item \textbf{Controles vs.\ SCA2:} menor en SCA2, pero sin diferencia significativa ($p=0.13$ y $p=0.075$; solo 9
+pacientes).
+\item \textbf{Calidad:} 23 de 50 DWI con alguna alerta, casi todos pacientes por movimiento.
+\item \textbf{Mismo DWI, distintas corridas y computadores:} ALPS 1.83--1.86 ($\approx\pm1$\,\%), porque \texttt{eddy}
+no es determinista y el registro amplifica esa diferencia.
+\end{itemize}
+
+\textbf{Limitaciones.} Registro solo af\'in (no corrige diferencias anat\'omicas locales); ROIs de 81\,mm$^3$ en una
+imagen adquirida con v\'oxeles de 12\,mm$^3$ (volumen parcial); atlas construido con otra poblaci\'on y otro equipo;
+sin correcci\'on TOPUP porque el conjunto no tiene adquisici\'on con fase inversa; algunos par\'ametros (registro y
+fase de \texttt{eddy}) son supuestos documentados; 25 sujetos de un solo equipo; sin un test-retest real.
+
+\textbf{Implementaci\'on.} Aplicaci\'on web local (Streamlit, versi\'on 1.0, con manual de usuario y manual
+t\'ecnico) que se instala con un script en macOS o Linux, sin
+permisos de administrador; un sujeto tarda de 30 a 40\,min en un Mac con chip Apple y unos 24\,min en un PC de 6 n\'ucleos (los 50 DWI, $\approx$20\,h). Cada corrida deja los comandos
+exactos, un informe por paso y las figuras de control de calidad.
+
+\textbf{Temas para preguntar.} ¿Por qu\'e un registro af\'in y no uno no lineal? ¿Qu\'e pasa si la cabeza viene muy
+girada? ¿Basta un atlas de adultos sanos para pacientes? ¿Por qu\'e no se usa \emph{denoising}? ¿Por qu\'e el atlas da
+valores m\'as altos que los expertos? Si el atlas no coincide con los expertos, ¿cu\'al est\'a ``bien''?
+
+\end{document}
