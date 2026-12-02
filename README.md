@@ -72,8 +72,8 @@ herramientas/python/bin/python -m pytest tests
 
 ## Informe y estadísticas
 
-- Informe final en LaTeX y su PDF: [`report/main.pdf`](report/main.pdf); resumen de 2 páginas:
-  [`report/resumen.pdf`](report/resumen.pdf). Cómo compilarlos: [`report/LEEME.md`](report/LEEME.md).
+- Informe final en LaTeX y su PDF: [`report/main.pdf`](report/main.pdf). Cómo compilarlo:
+  [`report/LEEME.md`](report/LEEME.md).
 - Las tablas y figuras de resultados del informe (lote de los 50 DWI de ds001378) se generan con:
 
   ```bash

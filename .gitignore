@@ -35,3 +35,6 @@ herramientas/
 *.blg
 *.log
 *.out
+
+# Resumen para los compañeros (no es parte del repo)
+report/resumen.*
